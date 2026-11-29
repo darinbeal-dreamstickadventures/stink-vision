@@ -313,7 +313,7 @@ function killBlob(i){
   scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});blobs.splice(i,1);
   addScore(b.boss?3000:Math.round(80+b.s0*60));sfx.pop(b.boss);shake=b.boss?.6:.18;
   if(!b.boss&&b.s0>1.05&&night>=1){for(let k=0;k<2;k++)makeBlob(b.type,p.x+rnd(-1,1),p.z+rnd(-1,1),.6)}
-  say(b.boss?'THE BIG STINK IS DONE!':['Splat!','Gone!','Fresh!','Pop!','Busted!'][Math.random()*5|0],b.boss?'+3000':'');
+  say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!',b.boss?'+3000':'+'+Math.round(80+b.s0*60),b.boss?2.4:1.1);
 }
 
 /* ---------- game state ---------- */
