@@ -112,7 +112,7 @@ canvas#c{display:block;width:100%;height:100%}
   <div id="bossbar" hidden><span id="bossName">THE BIG STINK</span><i><b id="bossB"></b></i></div>
   <div id="combo" hidden></div>
   <div id="msg"></div>
-  <div class="screen" id="title"><h1>STINK VISION</h1><p>A Master Odor Removal game</p>
+  <div class="screen" id="title"><img src="logo.png" alt="Master Odor Removal" style="width:min(26cqw,240px);height:auto"><h1>STINK VISION</h1>
     <p>Walk the dark house, hunt down the glowing stink blobs and blast them with your backpack sprayer. Clean every room to turn the lights back on.</p>
     <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or wheel · G grenade · V view · M mute</p></div>
   <div class="screen" id="err" hidden><h2>Couldn't load 3D</h2><p>This game needs a browser with 3D graphics turned on. Try reloading, or open it in Safari or Chrome.</p></div>
@@ -120,7 +120,7 @@ canvas#c{display:block;width:100%;height:100%}
 <button id="mute" aria-label="Toggle sound">♪</button>
 <button id="view" aria-label="Change camera view">VIEW</button>
 <div id="over" hidden><div class="ovIn">
-  <div class="ovL"><h2>OVERWHELMED!</h2><div class="big" id="ovScore"></div><p id="ovBest"></p>
+  <div class="ovL"><img src="logo.png" alt="Master Odor Removal" style="width:min(220px,50vw);height:auto"><h2>OVERWHELMED!</h2><div class="big" id="ovScore"></div><p id="ovBest"></p>
     <form id="nf" autocomplete="off" hidden><label for="nm">Post your score</label><div class="row"><input id="nm" maxlength="10" placeholder="Your name" autocapitalize="characters" spellcheck="false" enterkeyhint="send"><button class="btn" type="submit">Post</button></div><p id="nfMsg" role="status"></p></form>
     <button class="btn" id="again">Play again</button>
     <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Real odor problem? Call Master Odor Removal</a></div>
@@ -212,14 +212,50 @@ const rooms={};
 scene.add(new THREE.AmbientLight(0x4a5888,.32));scene.add(new THREE.HemisphereLight(0x8090c0,0x1a1410,.25));
 const flash=new THREE.SpotLight(0xdfeaff,1.6,26,.55,.55,1.2);scene.add(flash);scene.add(flash.target);
 const boom=new THREE.PointLight(0xffffff,0,14,2);scene.add(boom);
+/* ---------- Master Odor Removal logo ---------- */
+const logoImg=new Image(),logoMats=[];
+function logoCanvas(kind){
+  const W=kind==='coin'?256:kind==='wrap'?1024:512,H=kind==='coin'?256:kind==='wrap'?256:300,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),ar=logoImg.naturalWidth/logoImg.naturalHeight;
+  const fit=(cx,cy,mw,mh)=>{let w=mw,h=w/ar;if(h>mh){h=mh;w=h*ar}g.drawImage(logoImg,cx-w/2,cy-h/2,w,h)};
+  if(kind==='coin'){const gr=g.createRadialGradient(110,100,10,128,128,128);gr.addColorStop(0,'#ffe58a');gr.addColorStop(.7,'#ffc83a');gr.addColorStop(1,'#c88a10');g.fillStyle=gr;g.beginPath();g.arc(128,128,128,0,7);g.fill();g.strokeStyle='#a86e08';g.lineWidth=10;g.beginPath();g.arc(128,128,118,0,7);g.stroke();fit(128,128,200,200)}
+  else if(kind==='wrap'){g.fillStyle='#ffffff';g.fillRect(0,0,W,H);fit(256,128,440,236);fit(768,128,440,236)}
+  else if(kind==='poster'){g.fillStyle='#f4f6fb';g.fillRect(0,0,W,H);fit(256,150,470,270)}
+  else{fit(W/2,H/2,W,H)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function applyLogo(m){m.mat.map=logoCanvas(m.kind);m.mat.color.set(0xffffff);m.mat.needsUpdate=true}
+function logoMat(kind,opts={}){const mat=new THREE.MeshStandardMaterial(Object.assign({color:kind==='coin'?0xffc83a:0xdddddd,roughness:.55},opts));const m={mat,kind};logoMats.push(m);if(logoImg.complete&&logoImg.naturalWidth)applyLogo(m);return mat}
+logoImg.onload=()=>logoMats.forEach(applyLogo);logoImg.src='logo.png';
+const wrapMat=logoMat('wrap',{emissive:0x222222}),posterMat=logoMat('poster',{emissive:0x1a1a1a}),coinFaceMat=logoMat('coin',{metalness:.5,roughness:.3,emissive:0x3a2a00}),plainMat=logoMat('plain',{transparent:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2});
+// framed posters: one per room on a wall
+function addPoster(x,z,rot){const g=new THREE.Group();g.position.set(x,1.85,z);g.rotation.y=rot;
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.42,.06),new THREE.MeshStandardMaterial({color:0x2a1d14,roughness:.6}));g.add(fr);
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.23),posterMat);pl.position.z=.035;g.add(pl);scene.add(g)}
+for(const k in rooms){if(k==='E')continue;const R=rooms[k];let bestT=null,bd=1e9;
+  for(const [c,r] of R.tiles){const opts=[[tile(c,r-1)==='#',c*TS+TS/2,r*TS+.06,0],[tile(c,r+1)==='#',c*TS+TS/2,(r+1)*TS-.06,Math.PI],[tile(c-1,r)==='#',c*TS+.06,r*TS+TS/2,Math.PI/2],[tile(c+1,r)==='#',(c+1)*TS-.06,r*TS+TS/2,-Math.PI/2]];
+    for(const o of opts)if(o[0]){const d=Math.hypot(o[1]-R.cx,o[2]-R.cz)+(o[3]===0?0:3);if(d<bd){bd=d;bestT=o}}}
+  if(bestT)addPoster(bestT[1],bestT[2],bestT[3])}
+// entry floor mat
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(3,1.73),plainMat);m.rotation.x=-Math.PI/2;m.position.set(20,.02,40.4);scene.add(m)}
+// branded equipment crates
+for(const [x,z,ry] of [[46,15,.3],[9,14,-.2],[41,37,.5]]){const c=new THREE.Mesh(new THREE.BoxGeometry(1.3,.85,.85),posterMat);c.position.set(x,.43,z);c.rotation.y=ry;scene.add(c);const l=new THREE.Mesh(new THREE.BoxGeometry(1.34,.08,.89),new THREE.MeshStandardMaterial({color:0x2a3a9a}));l.position.set(x,.88,z);l.rotation.y=ry;scene.add(l)}
+// the work van, parked outside the front door
+{const v=new THREE.Group();v.position.set(20.5,0,50);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(16,8),new THREE.MeshStandardMaterial({color:0x2a2c33,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.set(20,.01,48.5);scene.add(ground);
+  const white=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.4});const body=new THREE.Mesh(new THREE.BoxGeometry(5.2,2.3,2.2),white);body.position.y=1.55;v.add(body);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.2),white);cab.position.set(3.2,1.2,0);v.add(cab);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.7,1.9),new THREE.MeshStandardMaterial({color:0x6f9cc8,roughness:.1,metalness:.4}));win.position.set(3.91,1.55,0);v.add(win);
+  for(const [wx,wz] of [[-1.7,1.1],[-1.7,-1.1],[2.9,1.1],[2.9,-1.1]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.3,16),new THREE.MeshStandardMaterial({color:0x111111}));w.rotation.x=Math.PI/2;w.position.set(wx,.42,wz);v.add(w)}
+  for(const sz of [1.111,-1.111]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.9,2.08),logoMat('plain',{transparent:true,roughness:.5}));p.position.set(-.2,1.55,sz);if(sz<0)p.rotation.y=Math.PI;v.add(p)}
+  scene.add(v)}
 /* ---------- refill stations ---------- */
-const stations=[[20,42.2],[30,18],[54.5,30]].map(([x,z])=>{
+const stations=[[20,42.7],[30,18],[54.5,30]].map(([x,z])=>{
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
   const padMat=new THREE.MeshStandardMaterial({color:0x2fb7ff,emissive:0x2fb7ff,emissiveIntensity:.8,roughness:.4});
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.08,28),padMat);pad.position.y=.04;g.add(pad);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.05,8,40),new THREE.MeshBasicMaterial({color:0xbfe9ff}));ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);
   const jugJuice=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,1,18),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xcfe6ff,emissiveIntensity:.5}));jugJuice.geometry.translate(0,.5,0);jugJuice.position.set(0,.12,-.75);g.add(jugJuice);
   const jug=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,1.05,18,1,true),new THREE.MeshStandardMaterial({color:0xbfe3ff,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));jug.position.set(0,.64,-.75);g.add(jug);
+  const lab=new THREE.Mesh(new THREE.CylinderGeometry(.372,.372,.42,28,1,true),wrapMat);lab.position.set(0,.66,-.75);g.add(lab);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.2,.36,.2,18),new THREE.MeshStandardMaterial({color:0x2fbf4a}));cap.position.set(0,1.26,-.75);g.add(cap);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0x6fd3ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(4,2,1);glow.position.y=.6;g.add(glow);
   return {x,z,charge:100,padMat,jugJuice,glow,ring};
@@ -260,6 +296,7 @@ const parts={};
   const juice=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.56,20),juiceMat);juice.geometry.translate(0,.28,0);juice.position.set(0,.84,-.36);tech.add(juice);
   add(new THREE.CylinderGeometry(.175,.175,.62,20,1,true),new THREE.MeshStandardMaterial({color:0xbfe3ff,transparent:true,opacity:.28,roughness:.1,side:THREE.DoubleSide,depthWrite:false}),0,1.12,-.36);
   add(new THREE.CylinderGeometry(.18,.18,.06,20),M(0x2b6cb0),0,.82,-.36);
+  add(new THREE.CylinderGeometry(.183,.183,.15,24,1,true),wrapMat,0,1.32,-.36);
   parts.juice=juice;parts.juiceMat=juiceMat;
   add(new THREE.CylinderGeometry(.18,.18,.06,20),M(0x2b6cb0),0,1.44,-.36);add(new THREE.CylinderGeometry(.05,.05,.08,10),M(0xffd54a),0,1.5,-.36);
   add(new THREE.BoxGeometry(.08,.6,.06),M(0x222222),.2,1.3,-.2);add(new THREE.BoxGeometry(.08,.6,.06),M(0x222222),-.2,1.3,-.2);
@@ -293,7 +330,7 @@ function cycleView(){viewMode=(viewMode+1)%3;say(VIEWS[viewMode]+' view','',.9)}
 const nadeGeo=new THREE.CylinderGeometry(.13,.13,.34,14),nadeMat=new THREE.MeshStandardMaterial({color:0xd8322a,emissive:0x5a0a06,roughness:.4}),bandMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x444444});
 function throwNade(){
   if(state!=='play'||grenades<=0)return;grenades--;
-  const g=new THREE.Group();g.add(new THREE.Mesh(nadeGeo,nadeMat));const band=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.08,14),bandMat);g.add(band);
+  const g=new THREE.Group();g.add(new THREE.Mesh(nadeGeo,nadeMat));const band=new THREE.Mesh(new THREE.CylinderGeometry(.136,.136,.2,18,1,true),wrapMat);g.add(band);
   const top=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.1,10),new THREE.MeshStandardMaterial({color:0x333333}));top.position.y=.22;g.add(top);
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xff5040,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(1.3,1.3,1);g.add(gl);
   const st=pos.clone().addScaledVector(fwd,.7).addScaledVector(right,.3);g.position.set(st.x,1.6,st.z);scene.add(g);
@@ -367,7 +404,7 @@ function killBlob(i){
   meter+=b.boss?60:10+Math.min(combo,5)*4;
   while(meter>=100){meter-=100;if(grenades<3){grenades++;setTimeout(()=>say('ODOR GRENADE READY!',document.body.classList.contains('touch')?'Tap the red GRENADE button':'Press G to throw',1.6),400);sfx.ready()}else{meter=100;break}}
   if(!b.boss&&b.s0>1.05&&night>=1&&!ODORNAME[b.type]){for(let k=0;k<2;k++)makeBlob(b.type,p.x+rnd(-1,1),p.z+rnd(-1,1),.6)}
-  say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!','+'+pts.toLocaleString()+(mult>1?'  ·  x'+mult+' COMBO':''),b.boss?2.4:1.1);
+  say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!',(b.boss?'We Do MOR!  ·  ':'')+'+'+pts.toLocaleString()+(mult>1?'  ·  x'+mult+' COMBO':''),b.boss?2.4:1.1);
 }
 
 /* ---------- game state ---------- */
@@ -384,7 +421,7 @@ function startBonus(){
   clearCoins();bonusOn=true;bonusT=30;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const q of spits)scene.remove(q.g);spits.length=0;fresh=100;
   for(const k in rooms){const R=rooms[k];R.clean=true;R.lv=1;R.light.intensity=1.1}
   const open=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(MAP[r][c]!=='#')open.push([c,r]);
-  for(let i=0;i<46;i++){const [c,r]=open[Math.random()*open.length|0],big=i<5;const g=new THREE.Group();const m=new THREE.Mesh(coinGeo,coinMat);m.rotation.x=Math.PI/2;g.add(m);
+  for(let i=0;i<46;i++){const [c,r]=open[Math.random()*open.length|0],big=i<5;const g=new THREE.Group();const m=new THREE.Mesh(coinGeo,[coinMat,coinFaceMat,coinFaceMat]);m.rotation.y=Math.PI/2;m.rotation.x=Math.PI/2;g.add(m);
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffc83a,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(1.6,1.6,1);g.add(gl);
     if(big)g.scale.setScalar(1.7);g.position.set(c*TS+rnd(.8,3.2),1.1,r*TS+rnd(.8,3.2));scene.add(g);coins.push({g,big,ph:rnd(0,6)})}
   say('BONUS ROUND!','Gold Coin Rush: grab as many coins as you can in 30 seconds',3);sfx.ready();
