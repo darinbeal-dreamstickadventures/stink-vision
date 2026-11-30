@@ -2,6 +2,7 @@
 // GET  /api/scores  -> top 10 scores
 // POST /api/scores  {name, score, night} -> saves the score, returns the new top 10
 import { getStore } from "@netlify/blobs";
+import { cleanName, isBadName } from "./lib/names.mjs";
 
 const KEEP = 50;          // scores stored
 const SHOW = 10;          // scores returned
@@ -26,15 +27,12 @@ export default async (req, context) => {
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
-  const name = String(body.name || "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9 .'-]/g, "")
-    .trim()
-    .slice(0, 10);
+  const name = cleanName(body.name);
   const score = Math.floor(Number(body.score));
   const wave = Math.floor(Number(body.night));
 
   if (!name) return json({ error: "Name required" }, 400);
+  if (isBadName(name)) return json({ error: "Please pick a family-friendly name" }, 400);
   if (!Number.isFinite(wave) || wave < 1 || wave > 999) return json({ error: "Bad night" }, 400);
   if (!Number.isFinite(score) || score <= 0 || score > maxPlausible(wave))
     return json({ error: "Score not accepted" }, 400);

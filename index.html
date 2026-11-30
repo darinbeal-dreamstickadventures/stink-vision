@@ -61,6 +61,25 @@ canvas#c{display:block;width:100%;height:100%}
 #over .big{font:clamp(20px,4vw,34px) Bungee,system-ui;color:#fff}
 #over p{margin:0;color:#cfe6ff}
 #over .btn{font-size:18px}
+.ctaRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.call{background:#2a2ba0;color:#fff}.btn.ghost{background:transparent;color:#e8f4ff;border:2px solid rgba(200,230,255,.5)}
+#cf,#couponShow{width:min(340px,100%);background:rgba(125,255,90,.08);border:1px solid rgba(125,255,90,.4);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+#cf b,#couponShow b{color:#7dff5a}
+#em{font:16px Nunito,system-ui;padding:10px 12px;border-radius:10px;border:2px solid #7dff5a;background:#0d1226;color:#fff;touch-action:manipulation}
+#cf label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#cfe6ff}
+#cf label.chk input{width:18px;height:18px;margin-top:1px}
+#cfMsg{min-height:1.1em;font-size:14px;color:#ffb39a !important}
+#cCode{font:24px Bungee,system-ui;letter-spacing:2px}
+.hint2{font-size:13px;color:#8aa0c8 !important}
+#pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:142px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(200,230,255,.45);background:rgba(0,0,0,.4);color:#e8f4ff;font:15px Bungee,system-ui;cursor:pointer;z-index:5;display:none}
+.playing #pauseBtn{display:block}
+#pauseMenu{position:fixed;inset:0;z-index:9;background:rgba(5,6,15,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+#pauseMenu .card{background:#0b1020;border:2px solid #23305a;border-radius:18px;padding:22px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+#pauseMenu h2{margin:0 0 6px;font:34px Bungee,system-ui;color:#7dff5a}
+#pauseMenu .btn{width:100%}
+#coach{position:absolute;left:50%;bottom:4cqw;transform:translateX(-50%);max-width:80cqw;background:rgba(5,7,18,.82);border:2px solid #7dff5a;border-radius:14px;padding:.6em 1em;font:800 clamp(11px,2cqw,19px) Nunito,system-ui;color:#fff;text-align:center;pointer-events:none;transition:opacity .3s}
+#coach small{display:block;font-weight:700;color:#9fd8ff;font-size:.75em;margin-top:2px}
 #nf{display:flex;flex-direction:column;gap:6px;width:min(320px,100%)}
 #nf label{font-weight:800;color:#e8f4ff;text-align:left}
 #nf .row{display:flex;gap:8px}
@@ -111,19 +130,33 @@ canvas#c{display:block;width:100%;height:100%}
   <canvas id="mini" width="300" height="220" hidden></canvas>
   <div id="bossbar" hidden><span id="bossName">THE BIG STINK</span><i><b id="bossB"></b></i></div>
   <div id="combo" hidden></div>
+  <div id="coach" hidden></div>
   <div id="msg"></div>
   <div class="screen" id="title"><img src="logo.png" alt="Master Odor Removal" style="width:min(26cqw,240px);height:auto"><h1>STINK VISION</h1>
     <p>Walk the dark house, hunt down the glowing stink blobs and blast them with your backpack sprayer. Clean every room to turn the lights back on.</p>
-    <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or wheel · G grenade · V view · M mute</p></div>
+    <p id="top" hidden></p><div class="ctaRow"><button class="btn" id="go">Start the job</button><button class="btn ghost" id="howTitle" style="pointer-events:auto">How to play</button></div><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or wheel · G grenade · V view · M mute</p></div>
   <div class="screen" id="err" hidden><h2>Couldn't load 3D</h2><p>This game needs a browser with 3D graphics turned on. Try reloading, or open it in Safari or Chrome.</p></div>
 </div></div>
 <button id="mute" aria-label="Toggle sound">♪</button>
 <button id="view" aria-label="Change camera view">VIEW</button>
+<button id="pauseBtn" aria-label="Pause">II</button>
+<div id="pauseMenu" hidden><div class="card"><h2>PAUSED</h2>
+  <button class="btn" id="resume">Resume</button>
+  <button class="btn ghost" id="howBtn">How to play</button>
+  <button class="btn ghost" id="endJob">End job and post score</button>
+  <a class="btn call" href="tel:+18018003607">Call or text 801-800-3607</a></div></div>
 <div id="over" hidden><div class="ovIn">
-  <div class="ovL"><img src="logo.png" alt="Master Odor Removal" style="width:min(220px,50vw);height:auto"><h2>OVERWHELMED!</h2><div class="big" id="ovScore"></div><p id="ovBest"></p>
+  <div class="ovL"><img src="logo.png" alt="Master Odor Removal" style="width:min(220px,50vw);height:auto"><h2 id="ovTitle">OVERWHELMED!</h2><div class="big" id="ovScore"></div><p id="ovBest"></p>
     <form id="nf" autocomplete="off" hidden><label for="nm">Post your score</label><div class="row"><input id="nm" maxlength="10" placeholder="Your name" autocapitalize="characters" spellcheck="false" enterkeyhint="send"><button class="btn" type="submit">Post</button></div><p id="nfMsg" role="status"></p></form>
-    <button class="btn" id="again">Play again</button>
-    <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Real odor problem? Call Master Odor Removal</a></div>
+    <form id="cf" hidden novalidate><div><b>You earned 10% off</b> your next odor removal service! Where should we send your coupon?</div>
+      <input id="em" type="email" placeholder="you@email.com" autocomplete="email" inputmode="email" aria-label="Email address">
+      <label class="chk"><input type="checkbox" id="optin"> Also send me occasional offers from Master Odor Removal</label>
+      <button class="btn" type="submit">Email my coupon</button><p id="cfMsg" role="status"></p></form>
+    <div id="couponShow" hidden><div>Your 10% off code:</div><div id="cCode"></div><div id="cNote" class="hint2"></div></div>
+    <p class="hint2" id="unlockHint" hidden>Score 5,000 or more to unlock 10% off your next odor removal</p>
+    <div class="ctaRow"><button class="btn" id="again">Play again</button><button class="btn ghost" id="shareBtn">Share my score</button></div>
+    <div class="ctaRow"><a class="btn call" href="tel:+18018003607">Call or text 801-800-3607</a></div>
+    <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Visit masterodorremovalutah.com</a></div>
   <div class="ovR" id="boardWrap" hidden><h3>TOP CLEANERS</h3><ol id="board"></ol></div>
 </div></div>
 <div id="controls"><div id="stick"><div id="knob"></div></div><div class="rcol"><div id="nade" hidden>GRENADE<b id="nadeN">1</b></div><div id="spray"><span>▲<br>SPRAY<br>▼</span></div></div></div>
@@ -500,7 +533,7 @@ function startNight(n){
   say('NIGHT '+(n+1),n===0?'Smokers and pets live here! Spray the ashtrays, pet stains and messes too':n%3===2?'Something BIG is lurking in the living room…':fresh2.length?'New odor'+(fresh2.length>1?'s':'')+': '+fresh2.map(t=>ODORNAME[t]).join(' & ')+'. '+ODORTIP[fresh2[0]]:'Clean every room to turn the lights on',3.2);
   if(n%3===2)setTimeout(()=>sfx.boss(),900);
 }
-function startGame(){initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
+function startGame(){paused=false;$('pauseMenu').hidden=true;let seen=false;try{seen=!!localStorage.getItem('stinkTut')}catch(e){}if(!seen||forceTut){setTimeout(startTutorial,2800)}else{tut=null;$('coach').hidden=true}forceTut=false;initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
 /* ---------- leaderboard ---------- */
 let board=[],boardOk=false,myEntry=null,savedName='';
 try{savedName=localStorage.getItem('stinkName')||''}catch(e){}
@@ -521,8 +554,8 @@ $('nf').addEventListener('submit',async e=>{e.preventDefault();const name=$('nm'
   try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,score,night:night+1})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not post');
     board=d.list;myEntry=d.entry;boardOk=true;$('nf').hidden=true;$('ovBest').textContent=d.rank?'You placed #'+d.rank+'!':'Score posted!';renderBoard();sfx.room();try{$('nm').blur()}catch(_){}
   }catch(err){$('nfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the scoreboard")+'. Try again.'}});
-function gameOver(){state='over';slowT=0;bonusOn=false;bonusDone=false;myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
-  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
+function gameOver(ended){paused=false;$('pauseMenu').hidden=true;$('coach').hidden=true;tut=null;$('ovTitle').textContent=ended?'JOB ENDED':'OVERWHELMED!';state='over';slowT=0;bonusOn=false;bonusDone=false;myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
+  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('cf').hidden=score<5000;$('couponShow').hidden=true;$('unlockHint').hidden=score>=5000;$('cfMsg').textContent='';$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
   setTimeout(()=>{$('over').hidden=false;$('hud').hidden=true;$('mini').hidden=true},900)}
 $('go').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
 
@@ -611,7 +644,7 @@ $('mute').addEventListener('click',e=>{e.stopPropagation();initAudio();toggleMut
 /* ---------- input ---------- */
 const input={mx:0,my:0,spray:false,k:{}};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if(e.code==='KeyV'&&state==='play')cycleView();if(e.code==='KeyG'&&!e.repeat)throwNade();if(e.code==='KeyR')input.k.au=1;if(e.code==='KeyF')input.k.ad=1});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if((e.code==='KeyP'||e.code==='Escape')&&state==='play'){setPause(!paused);return}if(e.code==='KeyV'&&state==='play')cycleView();if(e.code==='KeyG'&&!e.repeat)throwNade();if(e.code==='KeyR')input.k.au=1;if(e.code==='KeyF')input.k.ad=1});
 addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.code==='KeyR')input.k.au=0;if(e.code==='KeyF')input.k.ad=0;if(KM[e.code])input.k[KM[e.code]]=0;if(e.code==='Space'||e.code==='KeyJ')input.spray=false});
 cvs.addEventListener('pointerdown',e=>{if(state==='play'&&!document.body.classList.contains('touch'))input.spray=true});
 addEventListener('pointerup',()=>{if(!document.body.classList.contains('touch'))input.spray=false});
@@ -627,7 +660,7 @@ sb.addEventListener('pointermove',e=>{if(sbOn)aimP=clamp(sbA+(sbY-e.clientY)/70*
 addEventListener('wheel',e=>{if(state==='play')aimP=clamp(aimP-e.deltaY*.0015,AIM_MIN,AIM_MAX)},{passive:true});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>sb.addEventListener(t,()=>{sb.classList.remove('on');input.spray=false;sbOn=false}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-const zoomSafe=t=>t&&t.closest&&t.closest('#mute,#view,.btn,.cta,#over');
+const zoomSafe=t=>t&&t.closest&&t.closest('#mute,#view,#pauseBtn,#pauseMenu,.btn,.cta,#over');
 document.addEventListener('touchend',e=>{if(!zoomSafe(e.target))e.preventDefault()},{passive:false});
 document.addEventListener('touchstart',e=>{if(!zoomSafe(e.target)&&e.touches.length>1)e.preventDefault()},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -639,7 +672,44 @@ document.querySelectorAll('.btn').forEach(b=>b.addEventListener('touchend',e=>{e
 const fwd=new THREE.Vector3(),right=new THREE.Vector3(),camPos=new THREE.Vector3(0,6,0),camLook=new THREE.Vector3();
 function tryMove(o,dx,dz,r){const nx=o.x+dx;if(!isWall(nx+Math.sign(dx)*r,o.z-r*.7)&&!isWall(nx+Math.sign(dx)*r,o.z+r*.7))o.x=nx;const nz=o.z+dz;if(!isWall(o.x-r*.7,nz+Math.sign(dz)*r)&&!isWall(o.x+r*.7,nz+Math.sign(dz)*r))o.z=nz}
 let gagCD=0,refillCD=0;
+/* ---------- pause menu ---------- */
+let paused=false;
+function setPause(on){if(state!=='play')return;paused=on;$('pauseMenu').hidden=!on;if(tut)$('coach').hidden=on;if(on){hissOn(false);input.spray=false;musicOn=false}else{musicOn=true;if(AC)nextT=AC.currentTime+.05}}
+$('pauseBtn').addEventListener('click',e=>{e.stopPropagation();setPause(true)});
+$('resume').addEventListener('click',()=>setPause(false));
+$('endJob').addEventListener('click',()=>{setPause(false);gameOver(true)});
+$('howBtn').addEventListener('click',()=>{setPause(false);startTutorial()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)setPause(true)});
+/* ---------- first-time coaching ---------- */
+let tut=null;
+const T=()=>document.body.classList.contains('touch');
+const TUT=[
+  {t:()=>T()?'Push the left stick up to walk. Left and right turn you.':'Press W to walk forward. A and D turn you.',s:'Find the glowing stink blobs',done:c=>c.moved>4},
+  {t:()=>T()?'Hold SPRAY to blast odor juice at a blob':'Hold SPACE to blast odor juice at a blob',s:'Each blob you remove says ODOR REMOVED!',done:c=>c.sprayed>1.2},
+  {t:()=>T()?'While holding SPRAY, slide your finger up or down to aim':'Press R and F to aim the wand up and down',s:'Aim down to clean pet stains, poop and ashtrays',done:c=>c.aimed>.25,min:3},
+  {t:()=>'Low on juice? Step on a blue refill station',s:'Your backpack tank shows how much is left',done:c=>c.t>7},
+  {t:()=>'Clean every room to turn the lights on',s:'Fill the Master meter to earn odor grenades',done:c=>c.t>6}];
+function startTutorial(){if(state!=='play')return;tut={i:0,c:{moved:0,sprayed:0,aimed:0,t:0},lx:pos.x,lz:pos.z,a0:aimP};showCoach()}
+function showCoach(){const st=TUT[tut.i],el=$('coach');el.textContent='';const d=document.createElement('div');d.textContent=st.t();const sm=document.createElement('small');sm.textContent=st.s+'  ·  Tip '+(tut.i+1)+' of '+TUT.length;el.append(d,sm);el.hidden=false}
+function coachTick(dt){if(!tut)return;const c=tut.c;c.t+=dt;c.moved+=Math.hypot(pos.x-tut.lx,pos.z-tut.lz);tut.lx=pos.x;tut.lz=pos.z;if(input.spray)c.sprayed+=dt;c.aimed=Math.max(c.aimed,Math.abs(aimP-tut.a0));
+  const st=TUT[tut.i];if(st.done(c)&&c.t>(st.min||1.5)){tut.i++;if(tut.i>=TUT.length){tut=null;$('coach').hidden=true;try{localStorage.setItem('stinkTut','1')}catch(e){}return}tut.c={moved:0,sprayed:0,aimed:0,t:0};tut.a0=aimP;showCoach();sfx.refill()}}
+$('howTitle').addEventListener('click',e=>{e.stopPropagation();forceTut=true;startGame()});
+let forceTut=false;
+/* ---------- coupon + share ---------- */
+$('em').addEventListener('blur',()=>setTimeout(resetZoom,100));
+$('cf').addEventListener('submit',async e=>{e.preventDefault();const email=$('em').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){$('cfMsg').textContent='Enter a valid email address.';return}
+  $('cfMsg').textContent='Sending…';
+  try{const r=await fetch('/api/coupon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,name:savedName,score,night:night+1,optin:$('optin').checked})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not get your coupon');
+    $('cf').hidden=true;$('couponShow').hidden=false;$('cCode').textContent=d.code;
+    $('cNote').textContent=(d.emailed?'We emailed it to '+email+'. ':'Screenshot this code. ')+'Expires '+d.expires+'. Mention it when you book.';sfx.ready();try{$('em').blur()}catch(_){}
+  }catch(err){$('cfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the server")+'. Try again.'}});
+$('shareBtn').addEventListener('click',async()=>{const url=location.origin+'/',text='I scored '+score.toLocaleString()+' in Stink Vision by Master Odor Removal. Can you beat me?';
+  try{if(navigator.share){await navigator.share({title:'Stink Vision',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);$('shareBtn').textContent='Link copied!'}catch(e){$('shareBtn').textContent='Copy failed'}setTimeout(()=>$('shareBtn').textContent='Share my score',2500)});
 function update(dt){
+  if(paused)return;
   elapsed+=dt;
   // particles
   for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;if(p.t>=p.max){P.splice(i,1);continue}p.vy-=p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
@@ -656,6 +726,7 @@ function update(dt){
   boom.intensity*=Math.pow(.02,dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(state!=='play')return;
+  coachTick(dt);
 
   // movement: stick up/down = walk, left/right = turn
   const kx=(input.k.r||0)-(input.k.l||0),ky=(input.k.d||0)-(input.k.u||0);
@@ -795,7 +866,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;musicTick();
   if(state==='title'){for(const b of blobs){b.ph+=dt*2;const p=b.g.position;p.y=b.s+.3+Math.sin(b.ph)*.25;b.face.rotation.set(0,Math.atan2(camera.position.x-p.x,camera.position.z-p.z),0)}}
   update(dt);render(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__stink={get srcs(){return{pets:pets.length,messes:messes.length,ash:ashtrays.filter(a=>!a.done).length}},mess(){if(pets[0])dropMess(pets[0])},petPos(){const q=pets[0].g.position;return[q.x,q.z]},ash0(){const a=ashtrays.find(a=>!a.done);return a?[a.x,a.z]:null},bonus:()=>startBonus(),get coin0(){const c=coins[0];return c?[c.g.position.x,c.g.position.z]:null},get coins(){return coins.length},get bonusOn(){return bonusOn},get music(){return musicMode},spawn(t){makeBlob(t,pos.x+fwd.x*5,pos.z+fwd.z*5,1)},get types(){return blobs.map(b=>b.type).join(',')},giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
+window.__stink={addScoreTest(n){score+=n},get srcs(){return{pets:pets.length,messes:messes.length,ash:ashtrays.filter(a=>!a.done).length}},mess(){if(pets[0])dropMess(pets[0])},petPos(){const q=pets[0].g.position;return[q.x,q.z]},ash0(){const a=ashtrays.find(a=>!a.done);return a?[a.x,a.z]:null},bonus:()=>startBonus(),get coin0(){const c=coins[0];return c?[c.g.position.x,c.g.position.z]:null},get coins(){return coins.length},get bonusOn(){return bonusOn},get music(){return musicMode},spawn(t){makeBlob(t,pos.x+fwd.x*5,pos.z+fwd.z*5,1)},get types(){return blobs.map(b=>b.type).join(',')},giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
 }
 </script>
 </body>
