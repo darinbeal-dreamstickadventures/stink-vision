@@ -315,7 +315,11 @@ const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.Buf
 const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.32,map:dotTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pts.frustumCulled=false;scene.add(pts);
 const P=[];// {x,y,z,vx,vy,vz,t,max,r,g,b,spray,grav}
 function emit(o){if(P.length<MAXP)P.push(o)}
-const COLORS={slime:[.49,1,.35],smoke:[.73,.49,1],spore:[1,.89,.35]};
+const COLORS={slime:[.49,1,.35],smoke:[.73,.49,1],spore:[1,.89,.35],grabber:[1,.5,.18],sock:[.35,.78,1],egg:[1,.78,.12]};
+const ODORNAME={grabber:'Garbage Grabber',sock:'Gym Sock Gremlin',egg:'Rotten Egg Bomber'};
+const ODORTIP={grabber:'Watch out for its long arms!',sock:'Small, fast and jittery',egg:'Its gas bursts hurt up close'};
+// new odors join the house as the nights get harder
+const EXTRA=[[1,{K:['grabber'],L:['grabber'],P:['sock']}],[2,{B:['sock'],H:['sock'],T:['egg'],K:['egg']}],[3,{P:['grabber','egg'],B:['grabber']}]];
 
 /* ---------- blobs ---------- */
 const glowTex=dotTex;
@@ -327,16 +331,28 @@ function makeBlob(type,x,z,size,boss){
   if(type==='spore'){body=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.55,flatShading:true,roughness:.4}))}
   else if(type==='smoke'){body=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.5,transparent:true,opacity:.75,roughness:.9}));
     const shell=new THREE.Mesh(new THREE.SphereGeometry(1.25,20,14),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.18,depthWrite:false}));body.add(shell)}
+  else if(type==='sock'){const geo=new THREE.IcosahedronGeometry(1,3);const pa=geo.attributes.position,hh=(x,y,z)=>{const v=Math.sin(Math.round(x*1e3)*12.9898+Math.round(y*1e3)*78.233+Math.round(z*1e3)*37.719)*43758.5453;return v-Math.floor(v)};for(let i=0;i<pa.count;i++){const hv=hh(pa.getX(i),pa.getY(i),pa.getZ(i)),k=1+(hv>.62?.12+(hv-.62)*.6:hv*.05);pa.setXYZ(i,pa.getX(i)*k,pa.getY(i)*k,pa.getZ(i)*k)}geo.computeVertexNormals();
+    body=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.45,flatShading:true,roughness:.9}))}
+  else if(type==='egg'){body=new THREE.Mesh(new THREE.SphereGeometry(1,26,18),new THREE.MeshStandardMaterial({color:0xf4e7c8,emissive:col,emissiveIntensity:.35,roughness:.5}));body.scale.set(.9,1.12,.9);
+    for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.SphereGeometry(rnd(.12,.22),8,6),new THREE.MeshStandardMaterial({color:0x8a6a1a,emissive:0x2a1a00}));const a=rnd(0,6.28),e=rnd(-.8,.9);sp.position.set(Math.cos(a)*Math.cos(e)*.95,Math.sin(e)*.95,Math.sin(a)*Math.cos(e)*.95);body.add(sp)}
+    const gas=new THREE.Mesh(new THREE.SphereGeometry(1.4,18,12),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14,depthWrite:false}));body.add(gas)}
+  else if(type==='grabber'){body=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshStandardMaterial({color:0x8a5a2a,emissive:col,emissiveIntensity:.35,roughness:.7}));
+    for(let i=0;i<7;i++){const sp=new THREE.Mesh(new THREE.SphereGeometry(rnd(.14,.26),8,6),new THREE.MeshStandardMaterial({color:0x4a6a1a,emissive:0x1a2a00}));const a=rnd(0,6.28),e=rnd(-.6,.9);sp.position.set(Math.cos(a)*Math.cos(e)*.96,Math.sin(e)*.96,Math.sin(a)*Math.cos(e)*.96);body.add(sp)}}
   else{body=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.5,roughness:.2,metalness:.05}))}
   g.add(body);
+  // long wiggly arms for the Garbage Grabber
+  const arms=[];
+  if(type==='grabber'){const segGeo=new THREE.SphereGeometry(1,10,8),armMat=new THREE.MeshStandardMaterial({color:0x9a6a30,emissive:col,emissiveIntensity:.3,roughness:.6}),tipMat=new THREE.MeshStandardMaterial({color:0x4a6a1a,emissive:0x2a4a00});
+    for(let a=0;a<5;a++){const segs=[];for(let k=0;k<16;k++){const m=new THREE.Mesh(segGeo,k===15?tipMat:armMat);const r=.2-.12*k/15;m.scale.setScalar(k===15?.16:r);g.add(m);segs.push(m)}arms.push({segs,ang:a/5*Math.PI*2+rnd(-.3,.3),ph:rnd(0,6),tip:new THREE.Vector3()})}}
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(4,4,1);g.add(glow);
   const face=new THREE.Group();g.add(face);
   const pupilMat=boss?new THREE.MeshBasicMaterial({color:0x111111}):eyeBlack;for(const sx of[-.32,.32]){const w=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),eyeWhite);w.position.set(sx,.18,.88);face.add(w);const p=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),pupilMat);p.position.set(sx*1.05,.16,1.05);face.add(p)}
   const brow=new THREE.Mesh(new THREE.BoxGeometry(.32,.06,.05),eyeBlack);brow.position.set(-.3,.42,.95);brow.rotation.z=-.4;face.add(brow);const brow2=brow.clone();brow2.position.x=.3;brow2.rotation.z=.4;face.add(brow2);
-  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.18,.04,6,12,Math.PI),eyeBlack);mouth.position.set(0,-.22,.96);face.add(mouth);
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(type==='grabber'?.3:.18,.04,6,12,Math.PI),eyeBlack);mouth.position.set(0,-.22,.96);face.add(mouth);
+  if(type==='grabber'||type==='sock'){for(let i=0;i<(type==='grabber'?4:2);i++){const t=new THREE.Mesh(new THREE.ConeGeometry(.05,.12,5),eyeWhite);t.position.set(-.18+i*(type==='grabber'?.12:.36),-.27,.98);t.rotation.x=Math.PI;face.add(t)}}
   const s=boss?2.1:size;g.scale.setScalar(s);g.position.set(x,s+.4,z);scene.add(g);
-  const room=tileAt(x,z),hp=boss?260+night*40:Math.round(26*size*size+night*4);
-  blobs.push({g,body,face,type,room,s,s0:s,hp,max:hp,ph:rnd(0,6),boss:!!boss,hit:0,tx:x,tz:z,spawn:boss?260:0,pupilMat,spitT:3,slamT:6,jump:0,jy:0,phase2:false});
+  const room=tileAt(x,z),hpMul={grabber:1.7,sock:.6,egg:1.2}[type]||1,hp=boss?260+night*40:Math.round((26*size*size+night*4)*hpMul);
+  blobs.push({g,body,face,type,room,s,s0:s,hp,max:hp,ph:rnd(0,6),boss:!!boss,arms,reach:0,voiceT:rnd(1,5),gasT:rnd(2,5),jit:0,hit:0,tx:x,tz:z,spawn:boss?260:0,pupilMat,spitT:3,slamT:6,jump:0,jy:0,phase2:false});
 }
 function killBlob(i){
   const b=blobs[i],p=b.g.position,c=COLORS[b.type];
@@ -345,12 +361,12 @@ function killBlob(i){
   boom.color.setRGB(...c);boom.position.copy(p);boom.intensity=b.boss?6:3.5;
   const sp=new THREE.Mesh(new THREE.CircleGeometry(b.s*1.1,24),new THREE.MeshBasicMaterial({color:new THREE.Color(...c),transparent:true,opacity:.55,depthWrite:false}));sp.rotation.x=-Math.PI/2;sp.position.set(p.x,.02+splats.length*.001,p.z);scene.add(sp);splats.push({m:sp,t:0});
   scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});blobs.splice(i,1);
-  combo=comboT>0?combo+1:1;comboT=3;const mult=Math.min(combo,5),base=b.boss?3000:Math.round(80+b.s0*60),pts=base*mult;
+  combo=comboT>0?combo+1:1;comboT=3;const mult=Math.min(combo,5),base=b.boss?3000:Math.round((80+b.s0*60)*({grabber:1.6,sock:1.1,egg:1.3}[b.type]||1)),pts=base*mult;
   addScore(pts);sfx.pop(b.boss);shake=Math.max(shake,b.boss?.6:.18);
   if(combo>1){const c=$('combo');c.hidden=false;c.innerHTML='';const t=document.createElement('div');t.textContent='COMBO x'+mult;const sm=document.createElement('small');sm.textContent=combo+' odors in a row';c.append(t,sm);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');sfx.combo(mult)}
   meter+=b.boss?60:10+Math.min(combo,5)*4;
   while(meter>=100){meter-=100;if(grenades<3){grenades++;setTimeout(()=>say('ODOR GRENADE READY!',document.body.classList.contains('touch')?'Tap the red GRENADE button':'Press G to throw',1.6),400);sfx.ready()}else{meter=100;break}}
-  if(!b.boss&&b.s0>1.05&&night>=1){for(let k=0;k<2;k++)makeBlob(b.type,p.x+rnd(-1,1),p.z+rnd(-1,1),.6)}
+  if(!b.boss&&b.s0>1.05&&night>=1&&!ODORNAME[b.type]){for(let k=0;k<2;k++)makeBlob(b.type,p.x+rnd(-1,1),p.z+rnd(-1,1),.6)}
   say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!','+'+pts.toLocaleString()+(mult>1?'  ·  x'+mult+' COMBO':''),b.boss?2.4:1.1);
 }
 
@@ -363,12 +379,14 @@ function say(a,b='',t=1.6){$('msg').innerHTML='';const d=document.createElement(
 function startNight(n){
   night=n;for(const n2 of nades)scene.remove(n2.g);nades.length=0;for(const s of spits)scene.remove(s.g);spits.length=0;for(const w of shocks)scene.remove(w.m);shocks.length=0;for(const st of stations)st.charge=100;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const s of splats)scene.remove(s.m);splats.length=0;
   for(const k in rooms){const R=rooms[k];R.clean=k==='E';R.lv=R.clean?1:0;R.light.intensity=R.lv*1.1;
-    const types=BLOBTYPES[k];if(!types.length)continue;
+    let types=BLOBTYPES[k].slice();if(!types.length)continue;for(const[nn,add] of EXTRA)if(n>=nn&&add[k])types=types.concat(add[k]);
+    if(n>=1)types.sort(()=>Math.random()-.5);
     const n2=k==='H'?1+Math.floor(n/2):2+Math.min(n,3)+(n>2?1:0);
     for(let i=0;i<n2;i++){const [c,r]=R.tiles[Math.random()*R.tiles.length|0];makeBlob(types[i%types.length],c*TS+rnd(.9,3.1),r*TS+rnd(.9,3.1),rnd(.55,n>=1?1.2:.9))}}
   if(n%3===2){makeBlob('smoke',rooms.L.cx,rooms.L.cz,1,true)}
   pos.set(4.5*TS+TS/2-2,0,10*TS+2);yaw=Math.PI;fresh=Math.min(100,fresh+40);tankV=100;clearT=0;elapsed=0;
-  say('NIGHT '+(n+1),n%3===2?'Something BIG is lurking in the living room…':'Clean every room to turn the lights on',2.6);
+  const fresh2=EXTRA.filter(([nn])=>nn===n).flatMap(([,a])=>Object.values(a).flat()).filter((v,i,a)=>a.indexOf(v)===i);
+  say('NIGHT '+(n+1),n%3===2?'Something BIG is lurking in the living room…':fresh2.length?'New odor'+(fresh2.length>1?'s':'')+': '+fresh2.map(t=>ODORNAME[t]).join(' & ')+'. '+ODORTIP[fresh2[0]]:'Clean every room to turn the lights on',3.2);
   if(n%3===2)setTimeout(()=>sfx.boss(),900);
 }
 function startGame(){initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
@@ -398,7 +416,7 @@ function gameOver(){state='over';myEntry=null;$('bossbar').hidden=true;musicOn=f
 $('go').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
 
 /* ---------- audio ---------- */
-let AC=null,noiseBuf=null,hiss=null,musicOn=false,nextT=0,step=0;
+let voiceCD=0,AC=null,noiseBuf=null,hiss=null,musicOn=false,nextT=0,step=0;
 function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;noiseBuf=AC.createBuffer(1,n,n);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume()}catch(e){}}
 function tone(type,f1,f2,dur,vol,delay=0){if(muted||!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
 function hissOn(on){if(!AC)return;
@@ -413,6 +431,15 @@ const sfx={
   refill:()=>{tone('sine',220,330,.12,.05);tone('sine',330,440,.1,.03,.06)},
   spit:()=>tone('square',260,120,.15,.05),
   combo:m=>tone('square',500+m*120,900+m*160,.12,.05),
+  voice:(type,v)=>{if(muted||!AC||voiceCD>performance.now())return;voiceCD=performance.now()+500;v=Math.max(.15,Math.min(1,v));
+    if(type==='slime'){tone('sine',220,70,.25,.09*v);tone('sine',160,60,.2,.06*v,.12)}
+    else if(type==='smoke'){tone('triangle',260,420,.35,.06*v);tone('triangle',420,240,.45,.06*v,.33)}
+    else if(type==='spore'){for(let i=0;i<4;i++)tone('square',900+i*60,700,.04,.03*v,i*.06)}
+    else if(type==='grabber'){tone('sawtooth',95,55,.7,.09*v);tone('sawtooth',101,58,.7,.07*v);tone('square',60,40,.5,.04*v,.25)}
+    else if(type==='sock'){for(let i=0;i<5;i++)tone('square',1500+Math.random()*700,1900,.05,.03*v,i*.07)}
+    else if(type==='egg'){tone('sawtooth',130,70,.35,.08*v);tone('sine',90,60,.4,.08*v,.18)}
+    else if(type==='eggpop'){tone('sawtooth',80,40,.5,.1);tone('sine',60,30,.6,.1)}
+    else if(type==='boss'){tone('sawtooth',70,40,1,.11*v);tone('sawtooth',74,42,1,.09*v);tone('sine',140,60,.8,.06*v,.3)}},
   ready:()=>[660,880,1100,1320].forEach((f,i)=>tone('square',f,f,.09,.05,i*.07)),
   toss:()=>tone('triangle',300,700,.2,.06),
   blast:()=>{if(muted||!AC)return;tone('sine',140,30,1,.2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(200,t+1);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1.2)},
@@ -519,7 +546,7 @@ function update(dt){
   for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],p=b.g.position;b.ph+=dt*2;
     const dx=pos.x-p.x,dz=pos.z-p.z,d=Math.hypot(dx,dz);
     let mx,mz;
-    if(here===b.room&&d<10){const sp=(b.boss?1.6:1.35)+night*.18;mx=dx/d*sp;mz=dz/d*sp}
+    if(here===b.room&&d<10){const sp=((b.boss?1.6:1.35)+night*.18)*({sock:1.9,grabber:.75,egg:.85}[b.type]||1);mx=dx/d*sp;mz=dz/d*sp;if(b.type==='sock'){b.jit-=dt;if(b.jit<=0){b.jit=rnd(.15,.4);b.jx=rnd(-2,2);b.jz=rnd(-2,2)}mx+=b.jx||0;mz+=b.jz||0}}
     else{if(Math.hypot(b.tx-p.x,b.tz-p.z)<.5||Math.random()<.005){const [c,r]=rooms[b.room].tiles[Math.random()*rooms[b.room].tiles.length|0];b.tx=c*TS+rnd(1,3);b.tz=r*TS+rnd(1,3)}
       const tdx=b.tx-p.x,tdz=b.tz-p.z,td=Math.hypot(tdx,tdz)||1;mx=tdx/td*.8;mz=tdz/td*.8}
     const nx=p.x+mx*dt,nz=p.z+mz*dt,m=b.s*.6;
@@ -528,6 +555,19 @@ function update(dt){
     b.face.rotation.set(0,Math.atan2(camera.position.x-p.x,camera.position.z-p.z),0);
     b.body.material.emissiveIntensity=b.hit>0?1.6:.5;if(b.hit>0)b.hit-=dt;
     if(b.type==='spore')b.body.rotation.y+=dt*.6;
+    if(b.type==='sock'){b.body.rotation.y+=dt*4;b.body.rotation.x=Math.sin(b.ph*5)*.3}
+    if(b.arms.length){const near=here===b.room&&d<7;b.reach+=((near?1:0)-b.reach)*Math.min(1,dt*2);
+      const toP=Math.atan2(dz,dx);
+      for(const a of b.arms){a.ph+=dt*3;let ang=a.ang+Math.sin(b.ph*.4)*.3;
+        if(b.reach>.05){let df=toP-ang;df=Math.atan2(Math.sin(df),Math.cos(df));ang+=df*b.reach*.85}
+        const len=1.1+b.reach*Math.min(2.6,Math.max(0,d/b.s-1.2)),cx=Math.cos(ang),cz=Math.sin(ang);
+        a.segs.forEach((m,k)=>{const t=k/15,w=Math.sin(a.ph+k*.45)*.32*t,L=.8+len*t;m.position.set(cx*L-cz*w,-.15-t*(.35-b.reach*.25)+Math.sin(a.ph*1.3+k*.35)*.14*t,cz*L+cx*w)});
+        const tp=a.segs[15].position;a.tip.set(p.x+tp.x*b.s,p.y+tp.y*b.s,p.z+tp.z*b.s);
+        if(Math.hypot(a.tip.x-pos.x,a.tip.z-pos.z)<.55)touching+=.6}}
+    if(b.type==='egg'&&here===b.room&&d<8){b.gasT-=dt;const k=b.gasT<1?1+Math.sin(b.gasT*30)*.08:1;b.body.scale.set(.9*k,1.12*k,.9*k);
+      if(b.gasT<=0){b.gasT=rnd(3.5,5.5);sfx.voice('eggpop',1);for(let k2=0;k2<50;k2++){const a=rnd(0,6.28),v=rnd(1.5,4);emit({x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*v,vy:rnd(-.3,1.2),vz:Math.sin(a)*v,t:0,max:rnd(.8,1.4),c:[.9,.7,.1],grav:-.3})}
+        if(d<3.2){fresh-=10;say('Rotten egg gas!','',.8);sfx.gag()}}}
+    b.voiceT-=dt;if(b.voiceT<=0&&d<10){b.voiceT=rnd(3,6);sfx.voice(b.boss?'boss':b.type,1-d/10)}
     if(Math.random()<dt*3)emit({x:p.x+rnd(-.4,.4)*b.s,y:p.y+b.s*.8,z:p.z+rnd(-.4,.4)*b.s,vx:rnd(-.2,.2),vy:rnd(.6,1.2),vz:rnd(-.2,.2),t:0,max:rnd(.8,1.4),c:COLORS[b.type].map(v=>v*.6),grav:-.2});
     if(b.boss&&(b.spawn-=dt*60)<=0){b.spawn=Math.max(150,260-night*20);if(blobs.filter(o=>o.room===b.room).length<8)makeBlob(Math.random()<.5?'smoke':'slime',p.x+rnd(-2,2),p.z+rnd(-2,2),rnd(.55,.8))}
     if(d<b.s*.9+.5)touching+=b.boss?2:1;
@@ -588,7 +628,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;musicTick();
   if(state==='title'){for(const b of blobs){b.ph+=dt*2;const p=b.g.position;p.y=b.s+.3+Math.sin(b.ph)*.25;b.face.rotation.set(0,Math.atan2(camera.position.x-p.x,camera.position.z-p.z),0)}}
   update(dt);render(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__stink={giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
+window.__stink={spawn(t){makeBlob(t,pos.x+fwd.x*5,pos.z+fwd.z*5,1)},get types(){return blobs.map(b=>b.type).join(',')},giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
 }
 </script>
 </body>
