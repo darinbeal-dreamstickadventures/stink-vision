@@ -81,6 +81,7 @@ canvas#c{display:block;width:100%;height:100%}
 #stick{pointer-events:auto;position:relative;width:132px;height:132px;border-radius:50%;background:rgba(200,230,255,.08);border:3px solid rgba(200,230,255,.35);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(200,230,255,.35);border:2px solid rgba(255,255,255,.6)}
 #spray{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.55);color:#fff;font:18px Bungee,system-ui;display:flex;align-items:center;justify-content:center;touch-action:none}
+#spray span{text-align:center;line-height:1.25;font-size:15px}
 #spray.on{background:rgba(255,255,255,.35)}
 #view{position:fixed;top:calc(8px + env(safe-area-inset-top));right:62px;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(200,230,255,.45);background:rgba(0,0,0,.4);color:#e8f4ff;font:13px Bungee,system-ui;cursor:pointer;z-index:5;display:none}
 .playing #view{display:block}
@@ -101,7 +102,7 @@ canvas#c{display:block;width:100%;height:100%}
   <div id="msg"></div>
   <div class="screen" id="title"><h1>STINK VISION</h1><p>A Master Odor Removal game</p>
     <p>Walk the dark house, hunt down the glowing stink blobs and blast them with your backpack sprayer. Clean every room to turn the lights back on.</p>
-    <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · V change view · M mute</p></div>
+    <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or mouse wheel · V view · M mute</p></div>
   <div class="screen" id="err" hidden><h2>Couldn't load 3D</h2><p>This game needs a browser with 3D graphics turned on. Try reloading, or open it in Safari or Chrome.</p></div>
 </div></div>
 <button id="mute" aria-label="Toggle sound">♪</button>
@@ -113,7 +114,7 @@ canvas#c{display:block;width:100%;height:100%}
     <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Real odor problem? Call Master Odor Removal</a></div>
   <div class="ovR" id="boardWrap" hidden><h3>TOP CLEANERS</h3><ol id="board"></ol></div>
 </div></div>
-<div id="controls"><div id="stick"><div id="knob"></div></div><div id="spray">SPRAY</div></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div id="spray"><span>▲<br>SPRAY<br>▼</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -132,7 +133,7 @@ function resize(){
   document.body.classList.toggle('portrait',vh>vw);
   const r=cvs.getBoundingClientRect();if(r.width>0){renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
 }
-if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('touch');$('hint').textContent='Left stick: walk and turn · Hold SPRAY to blast · VIEW changes the camera'}
+if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('touch');$('hint').textContent='Left stick: walk and turn · Hold SPRAY and slide up or down to aim · VIEW changes the camera'}
 addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch')){document.body.classList.add('touch');resize()}},{passive:true});
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(cvs);
@@ -259,14 +260,15 @@ const parts={};
   add(new THREE.BoxGeometry(.17,.32,.18),black,0,-.16,0,armR);add(new THREE.BoxGeometry(.14,.3,.15),skin,0,-.46,0,armR);
   armR.rotation.x=-1.15;armL.rotation.x=-.9;armL.rotation.z=-.35;parts.armL=armL;parts.armR=armR;
   // wand
-  const wand=add(new THREE.CylinderGeometry(.025,.025,.95,8),new THREE.MeshStandardMaterial({color:0xcfd6de,metalness:.6,roughness:.3}),-.36,1.2,.62);wand.rotation.x=Math.PI/2;
-  add(new THREE.BoxGeometry(.07,.07,.1),M(0x333333),-.36,1.2,1.1);
+  const wandG=new THREE.Group();wandG.position.set(-.36,1.2,.15);tech.add(wandG);parts.wandG=wandG;
+  const wand=add(new THREE.CylinderGeometry(.025,.025,.95,8),new THREE.MeshStandardMaterial({color:0xcfd6de,metalness:.6,roughness:.3}),0,0,.47,wandG);wand.rotation.x=Math.PI/2;
+  add(new THREE.BoxGeometry(.07,.07,.1),M(0x333333),0,0,.95,wandG);
   const hose=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-.12,.9,-.4),new THREE.Vector3(-.4,.75,-.1),new THREE.Vector3(-.4,1.05,.25),new THREE.Vector3(-.36,1.2,.2)]),20,.03,6);
   tech.add(new THREE.Mesh(hose,M(0x111111)));
 }
 
 /* ---------- first-person hands ---------- */
-let viewMode=0;const VIEWS=['Behind','First person','Overhead'];
+let viewMode=0,aimP=0;const AIM_MIN=-.5,AIM_MAX=.8;const VIEWS=['Behind','First person','Overhead'];
 scene.add(camera);const fp=new THREE.Group();camera.add(fp);fp.visible=false;
 {const sk=new THREE.MeshStandardMaterial({color:0xf0c29a}),bl=new THREE.MeshStandardMaterial({color:0x15161a});
   const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.11,.11,.42),bl);sleeve.position.set(.3,-.1,-.5);fp.add(sleeve);
@@ -333,7 +335,7 @@ function startNight(n){
   say('NIGHT '+(n+1),n%3===2?'Something BIG is lurking in the living room…':'Clean every room to turn the lights on',2.6);
   if(n%3===2)setTimeout(()=>sfx.boss(),900);
 }
-function startGame(){initAudio();score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
+function startGame(){initAudio();aimP=0;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
 /* ---------- leaderboard ---------- */
 let board=[],boardOk=false,myEntry=null,savedName='';
 try{savedName=localStorage.getItem('stinkName')||''}catch(e){}
@@ -355,7 +357,7 @@ $('nf').addEventListener('submit',async e=>{e.preventDefault();const name=$('nm'
     board=d.list;myEntry=d.entry;boardOk=true;$('nf').hidden=true;$('ovBest').textContent=d.rank?'You placed #'+d.rank+'!':'Score posted!';renderBoard();sfx.room();try{$('nm').blur()}catch(_){}
   }catch(err){$('nfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the scoreboard")+'. Try again.'}});
 function gameOver(){state='over';myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
-  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(boardOk&&score>0);$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
+  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
   setTimeout(()=>{$('over').hidden=false;$('hud').hidden=true;$('mini').hidden=true},900)}
 $('go').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
 
@@ -388,8 +390,8 @@ $('mute').addEventListener('click',e=>{e.stopPropagation();initAudio();toggleMut
 /* ---------- input ---------- */
 const input={mx:0,my:0,spray:false,k:{}};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if(e.code==='KeyV'&&state==='play')cycleView()});
-addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code])input.k[KM[e.code]]=0;if(e.code==='Space'||e.code==='KeyJ')input.spray=false});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if(e.code==='KeyV'&&state==='play')cycleView();if(e.code==='KeyR')input.k.au=1;if(e.code==='KeyF')input.k.ad=1});
+addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.code==='KeyR')input.k.au=0;if(e.code==='KeyF')input.k.ad=0;if(KM[e.code])input.k[KM[e.code]]=0;if(e.code==='Space'||e.code==='KeyJ')input.spray=false});
 cvs.addEventListener('pointerdown',e=>{if(state==='play'&&!document.body.classList.contains('touch'))input.spray=true});
 addEventListener('pointerup',()=>{if(!document.body.classList.contains('touch'))input.spray=false});
 const stick=$('stick'),knob=$('knob'),sb=$('spray');let stickOn=false;
@@ -397,8 +399,11 @@ function stickSet(e){const r=stick.getBoundingClientRect();let dx=e.clientX-(r.l
 stick.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();stickOn=true;try{stick.setPointerCapture(e.pointerId)}catch(_){}stickSet(e)});
 stick.addEventListener('pointermove',e=>{if(stickOn)stickSet(e)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>stick.addEventListener(t,()=>{stickOn=false;input.mx=input.my=0;knob.style.transform=''}));
-sb.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();try{sb.setPointerCapture(e.pointerId)}catch(_){}sb.classList.add('on');input.spray=true});
-['pointerup','pointercancel','lostpointercapture'].forEach(t=>sb.addEventListener(t,()=>{sb.classList.remove('on');input.spray=false}));
+let sbY=0,sbA=0,sbOn=false;
+sb.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();try{sb.setPointerCapture(e.pointerId)}catch(_){}sb.classList.add('on');input.spray=true;sbOn=true;sbY=e.clientY;sbA=aimP});
+sb.addEventListener('pointermove',e=>{if(sbOn)aimP=clamp(sbA+(sbY-e.clientY)/70*.5,AIM_MIN,AIM_MAX)});
+addEventListener('wheel',e=>{if(state==='play')aimP=clamp(aimP-e.deltaY*.0015,AIM_MIN,AIM_MAX)},{passive:true});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>sb.addEventListener(t,()=>{sb.classList.remove('on');input.spray=false;sbOn=false}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 const zoomSafe=t=>t&&t.closest&&t.closest('#mute,#view,.btn,.cta,#over');
 document.addEventListener('touchend',e=>{if(!zoomSafe(e.target))e.preventDefault()},{passive:false});
@@ -438,11 +443,13 @@ function update(dt){
   const sw=Math.sin(walkPh)*.6*Math.min(1,Math.abs(speed)/3);parts.legL.rotation.x=sw;parts.legR.rotation.x=-sw;parts.armL.rotation.x=-.9-sw*.4;
   tech.position.y=Math.abs(Math.sin(walkPh))*.05*Math.min(1,Math.abs(speed)/3);
 
+  // aim
+  aimP=clamp(aimP+((input.k.au||0)-(input.k.ad||0))*1.2*dt,AIM_MIN,AIM_MAX);parts.wandG.rotation.x=-aimP;parts.armR.rotation.x=-1.15-aimP*.85;fp.rotation.x=aimP*.85;
   // spray
   const spraying=input.spray&&tankV>0;hissOn(spraying);
   if(spraying){tankV=Math.max(0,tankV-11*dt);
-    const tip=pos.clone().addScaledVector(fwd,viewMode===1?2.1:1.15).addScaledVector(right,viewMode===1?.3:.36);tip.y=viewMode===1?1.4:1.2;
-    for(let k=0;k<5;k++){const sp=rnd(10,14),a=rnd(-.08,.08),u=rnd(-.03,.05);const d=fwd.clone().addScaledVector(right,a);emit({x:tip.x,y:tip.y,z:tip.z,vx:d.x*sp,vy:u*sp+.4,vz:d.z*sp,t:0,max:rnd(.45,.6),c:[.92,.95,1],grav:4,spray:1})}
+    const cp=Math.cos(aimP),spn=Math.sin(aimP);const tip=pos.clone().addScaledVector(fwd,(viewMode===1?2.1:1.15)*cp).addScaledVector(right,viewMode===1?.3:.36);tip.y=(viewMode===1?1.4:1.2)+spn*(viewMode===1?1.6:.85);
+    for(let k=0;k<5;k++){const sp=rnd(10,14),a=rnd(-.08,.08),u=rnd(-.03,.05);const d=fwd.clone().multiplyScalar(cp).addScaledVector(right,a);emit({x:tip.x,y:tip.y,z:tip.z,vx:d.x*sp,vy:(spn+u)*sp+.4,vz:d.z*sp,t:0,max:rnd(.45,.6),c:[.92,.95,1],grav:4,spray:1})}
     if(tankV===0)say('Tank empty!','Step on a blue refill station')}
   else tankV=Math.min(100,tankV+1.5*dt);
   for(const st of stations){const near=Math.hypot(pos.x-st.x,pos.z-st.z)<1.7;
@@ -507,7 +514,7 @@ function render(dt){
   const head=new THREE.Vector3(pos.x,1.7,pos.z);let dist=5.2;
   if(viewMode===1&&state==='play'){right.set(-Math.cos(yaw),0,Math.sin(yaw));camPos.set(pos.x+fwd.x*.15,1.65+tech.position.y,pos.z+fwd.z*.15);camera.position.copy(camPos);
     if(shake>.01){camera.position.x+=rnd(-shake,shake)*.5;camera.position.y+=rnd(-shake,shake)*.5;shake*=Math.pow(.01,dt)}
-    camLook.set(pos.x+fwd.x*6,1.45,pos.z+fwd.z*6);camera.lookAt(camLook);fp.visible=true;fp.position.y=-.36+Math.sin(walkPh*2)*.012*Math.min(1,Math.abs(speed));}
+    camLook.set(pos.x+fwd.x*6,1.45+Math.tan(aimP*.6)*6,pos.z+fwd.z*6);camera.lookAt(camLook);fp.visible=true;fp.position.y=-.36+Math.sin(walkPh*2)*.012*Math.min(1,Math.abs(speed));}
   else if(viewMode===2&&state==='play'){fp.visible=false;const want=new THREE.Vector3(pos.x-fwd.x*3,16,pos.z-fwd.z*3);camPos.lerp(want,Math.min(1,dt*5));camera.position.copy(camPos);camera.lookAt(pos.x+fwd.x*1.5,0,pos.z+fwd.z*1.5)}
   else{fp.visible=false;
   right.set(-Math.cos(yaw),0,Math.sin(yaw));for(let d=.5;d<=5.2;d+=.25){const o=Math.min(.75,d*.15),x=head.x-fwd.x*d-right.x*o,z=head.z-fwd.z*d-right.z*o;if(isWall(x,z)||isWall(x-fwd.x*.4,z-fwd.z*.4)){dist=Math.max(.6,d-.5);break}}
