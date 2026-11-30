@@ -530,9 +530,25 @@ $('go').addEventListener('click',startGame);$('again').addEventListener('click',
 let voiceCD=0,AC=null,noiseBuf=null,hiss=null,musicOn=false,nextT=0,step=0;
 function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;noiseBuf=AC.createBuffer(1,n,n);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume()}catch(e){}}
 function tone(type,f1,f2,dur,vol,delay=0){if(muted||!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
-function hissOn(on){if(!AC)return;
-  if(on&&!muted&&!hiss){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.frequency.value=3000;f.Q.value=.7;g.gain.value=.0001;g.gain.exponentialRampToValueAtTime(.08,AC.currentTime+.05);s.connect(f);f.connect(g);g.connect(AC.destination);s.start();hiss={s,g}}
-  else if((!on||muted)&&hiss){const h=hiss;hiss=null;try{h.g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.08);h.s.stop(AC.currentTime+.1)}catch(e){}}}
+// spray sound: trigger click + pressure burst, then a pressurized hiss with a liquid rush and bubbles, and a psst on release
+function hissOn(on){if(!AC)return;const t=AC.currentTime;
+  if(on&&!muted&&!hiss){
+    tone('square',2400,1200,.025,.06);tone('square',180,90,.05,.05);
+    const b=AC.createBufferSource(),bf=AC.createBiquadFilter(),bg=AC.createGain();b.buffer=noiseBuf;bf.type='highpass';bf.frequency.setValueAtTime(5000,t);bf.frequency.exponentialRampToValueAtTime(1500,t+.18);bg.gain.setValueAtTime(.16,t);bg.gain.exponentialRampToValueAtTime(.001,t+.2);b.connect(bf);bf.connect(bg);bg.connect(AC.destination);b.start(t);b.stop(t+.22);
+    const s1=AC.createBufferSource(),f1=AC.createBiquadFilter(),s2=AC.createBufferSource(),f2=AC.createBiquadFilter(),g=AC.createGain(),trem=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain();
+    s1.buffer=noiseBuf;s1.loop=true;f1.type='bandpass';f1.frequency.value=3600;f1.Q.value=.9;
+    s2.buffer=noiseBuf;s2.loop=true;s2.playbackRate.value=.7;f2.type='lowpass';f2.frequency.value=700;
+    const g2=AC.createGain();g2.gain.value=.9;
+    lfo.type='sine';lfo.frequency.value=17;lg.gain.value=.25;lfo.connect(lg);lg.connect(trem.gain);trem.gain.value=1;
+    s1.connect(f1);f1.connect(trem);s2.connect(f2);f2.connect(g2);g2.connect(trem);trem.connect(g);g.connect(AC.destination);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.075,t+.06);
+    s1.start(t,Math.random()*.5);s2.start(t,Math.random()*.5);lfo.start(t);hiss={s1,s2,lfo,g,f1,t0:t}}
+  else if((!on||muted)&&hiss){const h=hiss;hiss=null;try{h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.exponentialRampToValueAtTime(.0001,t+.12);h.s1.stop(t+.15);h.s2.stop(t+.15);h.lfo.stop(t+.15)}catch(e){}
+    if(!muted){const b=AC.createBufferSource(),bf=AC.createBiquadFilter(),bg=AC.createGain();b.buffer=noiseBuf;bf.type='bandpass';bf.frequency.setValueAtTime(2500,t);bf.frequency.exponentialRampToValueAtTime(900,t+.15);bg.gain.setValueAtTime(.05,t);bg.gain.exponentialRampToValueAtTime(.001,t+.16);b.connect(bf);bf.connect(bg);bg.connect(AC.destination);b.start(t);b.stop(t+.18);tone('square',1400,2200,.02,.03,.02)}}}
+function sprayTick(dt){if(!hiss||!AC||muted)return;const t=AC.currentTime;
+  if(Math.random()<dt*14)tone('sine',rnd(350,900),rnd(900,1600),rnd(.03,.06),.018);
+  if(tankV<18){const k=(performance.now()/70|0)%3===0;hiss.g.gain.setTargetAtTime(k?.012:.07,t,.01);hiss.f1.frequency.setTargetAtTime(k?1800:3600,t,.02);if(Math.random()<dt*6)tone('square',140,70,.06,.04)}
+  else{hiss.g.gain.setTargetAtTime(.075,t,.05);hiss.f1.frequency.setTargetAtTime(3600+Math.sin(t*3)*300,t,.05)}}
 const sfx={
   pet:k=>{if(k==='dog'){tone('sawtooth',320,160,.12,.07);tone('sawtooth',300,150,.12,.07,.18)}else{tone('triangle',600,950,.18,.06);tone('triangle',950,520,.3,.06,.18)}},
   clean:()=>{tone('sine',700,1400,.12,.07);tone('triangle',1050,2100,.18,.05,.08)},
@@ -663,7 +679,7 @@ function update(dt){
   // aim
   aimP=clamp(aimP+((input.k.au||0)-(input.k.ad||0))*1.2*dt,AIM_MIN,AIM_MAX);parts.wandG.rotation.x=-aimP;parts.armR.rotation.x=-1.15-aimP*.85;fp.rotation.x=aimP*.85;
   // spray
-  const spraying=input.spray&&tankV>0;hissOn(spraying);
+  const spraying=input.spray&&tankV>0;hissOn(spraying);sprayTick(dt);
   if(spraying){tankV=Math.max(0,tankV-11*dt);
     const cp=Math.cos(aimP),spn=Math.sin(aimP);const tip=pos.clone().addScaledVector(fwd,(viewMode===1?2.1:1.15)*cp).addScaledVector(right,viewMode===1?.3:.36);tip.y=(viewMode===1?1.4:1.2)+spn*(viewMode===1?1.6:.85);
     for(let k=0;k<5;k++){const sp=rnd(10,14),a=rnd(-.08,.08),u=rnd(-.03,.05);const d=fwd.clone().multiplyScalar(cp).addScaledVector(right,a);emit({x:tip.x,y:tip.y,z:tip.z,vx:d.x*sp,vy:(spn+u)*sp+.4,vz:d.z*sp,t:0,max:rnd(.45,.6),c:[.92,.95,1],grav:4,spray:1})}
