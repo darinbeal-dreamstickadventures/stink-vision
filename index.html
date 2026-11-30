@@ -376,8 +376,22 @@ const pos=new THREE.Vector3();
 try{best=+localStorage.getItem('stinkBest3d')||0}catch(e){}
 function addScore(n){score+=n}
 function say(a,b='',t=1.6){$('msg').innerHTML='';const d=document.createElement('div');d.textContent=a;$('msg').appendChild(d);if(b){const s=document.createElement('small');s.textContent=b;$('msg').appendChild(s)}$('msg').style.opacity=1;msgT=t}
+/* ---------- bonus round: gold coin rush ---------- */
+let bonusOn=false,bonusT=0,bonusDone=false;const coins=[];
+const coinGeo=new THREE.CylinderGeometry(.34,.34,.07,24),coinMat=new THREE.MeshStandardMaterial({color:0xffc83a,emissive:0x7a5200,metalness:.8,roughness:.25});
+function clearCoins(){for(const c of coins)scene.remove(c.g);coins.length=0}
+function startBonus(){
+  clearCoins();bonusOn=true;bonusT=30;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const q of spits)scene.remove(q.g);spits.length=0;fresh=100;
+  for(const k in rooms){const R=rooms[k];R.clean=true;R.lv=1;R.light.intensity=1.1}
+  const open=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(MAP[r][c]!=='#')open.push([c,r]);
+  for(let i=0;i<46;i++){const [c,r]=open[Math.random()*open.length|0],big=i<5;const g=new THREE.Group();const m=new THREE.Mesh(coinGeo,coinMat);m.rotation.x=Math.PI/2;g.add(m);
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffc83a,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(1.6,1.6,1);g.add(gl);
+    if(big)g.scale.setScalar(1.7);g.position.set(c*TS+rnd(.8,3.2),1.1,r*TS+rnd(.8,3.2));scene.add(g);coins.push({g,big,ph:rnd(0,6)})}
+  say('BONUS ROUND!','Gold Coin Rush: grab as many coins as you can in 30 seconds',3);sfx.ready();
+}
+function endBonus(){bonusOn=false;clearCoins();startNight(night+1)}
 function startNight(n){
-  night=n;for(const n2 of nades)scene.remove(n2.g);nades.length=0;for(const s of spits)scene.remove(s.g);spits.length=0;for(const w of shocks)scene.remove(w.m);shocks.length=0;for(const st of stations)st.charge=100;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const s of splats)scene.remove(s.m);splats.length=0;
+  night=n;bonusOn=false;bonusDone=false;clearCoins();for(const n2 of nades)scene.remove(n2.g);nades.length=0;for(const s of spits)scene.remove(s.g);spits.length=0;for(const w of shocks)scene.remove(w.m);shocks.length=0;for(const st of stations)st.charge=100;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const s of splats)scene.remove(s.m);splats.length=0;
   for(const k in rooms){const R=rooms[k];R.clean=k==='E';R.lv=R.clean?1:0;R.light.intensity=R.lv*1.1;
     let types=BLOBTYPES[k].slice();if(!types.length)continue;for(const[nn,add] of EXTRA)if(n>=nn&&add[k])types=types.concat(add[k]);
     if(n>=1)types.sort(()=>Math.random()-.5);
@@ -410,7 +424,7 @@ $('nf').addEventListener('submit',async e=>{e.preventDefault();const name=$('nm'
   try{const r=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,score,night:night+1})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not post');
     board=d.list;myEntry=d.entry;boardOk=true;$('nf').hidden=true;$('ovBest').textContent=d.rank?'You placed #'+d.rank+'!':'Score posted!';renderBoard();sfx.room();try{$('nm').blur()}catch(_){}
   }catch(err){$('nfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the scoreboard")+'. Try again.'}});
-function gameOver(){state='over';myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
+function gameOver(){state='over';bonusOn=false;bonusDone=false;myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
   $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
   setTimeout(()=>{$('over').hidden=false;$('hud').hidden=true;$('mini').hidden=true},900)}
 $('go').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
@@ -430,6 +444,7 @@ const sfx={
   over:()=>[392,349,311,262].forEach((f,i)=>tone('triangle',f,f*.97,.35,.08,i*.3)),
   refill:()=>{tone('sine',220,330,.12,.05);tone('sine',330,440,.1,.03,.06)},
   spit:()=>tone('square',260,120,.15,.05),
+  coin:big=>{tone('square',988,988,.07,.05);tone('square',1319,1319,big?.35:.18,.05,.07);if(big)tone('square',1760,1760,.25,.04,.2)},
   combo:m=>tone('square',500+m*120,900+m*160,.12,.05),
   voice:(type,v)=>{if(muted||!AC||voiceCD>performance.now())return;voiceCD=performance.now()+500;v=Math.max(.15,Math.min(1,v));
     if(type==='slime'){tone('sine',220,70,.25,.09*v);tone('sine',160,60,.2,.06*v,.12)}
@@ -446,10 +461,34 @@ const sfx={
   slam:()=>{tone('sawtooth',90,30,.7,.12);tone('sine',60,30,.8,.15)}
 };
 const mf=m=>440*Math.pow(2,(m-69)/12);
-const BASS=[40,0,40,43,0,45,43,0,38,0,38,41,0,43,41,0],LEAD=[0,0,64,0,67,0,0,0,0,0,62,0,65,0,64,0];
-function musicTick(){if(!AC||!musicOn||muted)return;if(nextT<AC.currentTime-.2)nextT=AC.currentTime+.05;const e8=60/112/2;
-  while(nextT<AC.currentTime+.15){const i=step%16,b=BASS[i],l=LEAD[i];const pl=(type,f,d,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,nextT);g.gain.exponentialRampToValueAtTime(.001,nextT+d);o.connect(g);g.connect(AC.destination);o.start(nextT);o.stop(nextT+d+.02)};
-    if(b)pl('triangle',mf(b),e8*1.4,.1);if(l&&step%32>=16)pl('sine',mf(l),e8*1.8,.035);if(i%2)pl('square',7000,.015,.01);nextT+=e8;step++}}
+let musicMode='main';
+let mBus=null;
+function mOut(){if(!mBus){mBus=AC.createGain();mBus.gain.value=.55;mBus.connect(AC.destination)}return mBus}
+function mN(type,f,t,d,v,o={}){const os=AC.createOscillator(),g=AC.createGain();os.type=type;os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);if(o.det)os.detune.value=o.det;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);let out=g;if(o.lp){const f2=AC.createBiquadFilter();f2.type='lowpass';f2.frequency.setValueAtTime(o.lp,t);if(o.lpTo)f2.frequency.exponentialRampToValueAtTime(o.lpTo,t+d);g.connect(f2);out=f2}os.connect(g);out.connect(mOut());os.start(t);os.stop(t+d+.05)}
+function mZ(t,d,v,hp=6000){const s2=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s2.buffer=noiseBuf;f.type=hp>500?'highpass':'lowpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s2.connect(f);f.connect(g);g.connect(mOut());s2.start(t,Math.random()*.5);s2.stop(t+d+.02)}
+const mK=(t,v=.45)=>mN('sine',150,t,.25,v,{to:40}),mS=(t,v=.18)=>{mZ(t,.15,v,1500);mN('triangle',190,t,.08,v*.6)};
+const TRACKS={
+  // main: spooky funk groove + retro arcade lead
+  main:{bpm:116,fn(i,t,e){const j=i%16,bar=Math.floor(i/16)%8,r=[0,0,5,3,0,0,7,5][bar];
+    const B=[40,0,0,40,0,52,40,0,43,0,45,0,40,0,47,46];if(B[j])mN('sawtooth',mf(B[j]+r),t,e*.9,.16,{lp:900,lpTo:220});
+    if(j%4===0)mK(t,.42);if(j===4||j===12)mS(t,.17);if(j%2)mZ(t,.03,.04,7000);
+    if(j===0||j===10)[64,67,71].forEach(n=>{mN('square',mf(n+r),t,e*3,.025,{det:8,lp:2000});mN('square',mf(n+r),t,e*3,.025,{det:-8,lp:2000})});
+    if(bar>=4){const arp=[0,3,7,12,7,3];if(j%2===0)mN('square',mf(64+r+arp[(j/2)%6]),t,e*1.6,.035,{lp:3500})}
+    else{const M={0:[71,3],4:[69,2],6:[67,2],8:[64,4],14:[62,2]};if(bar%2===1&&M[j])mN('square',mf(M[j][0]+r),t,e*M[j][1],.03,{lp:3000})}}},
+  boss:{bpm:138,fn(i,t,e){const j=i%16,bar=Math.floor(i/16)%4,r=[40,40,43,38][bar];
+    mN('sawtooth',mf(r-12),t,e*.9,.11,{lp:600});if([0,3,6,8,11,14].includes(j))mN('sawtooth',mf(r+(j===6||j===14?3:0)),t,e*1.2,.11,{lp:1400,lpTo:300});
+    if(j%4===0||j===10)mK(t,.5);if(j===4||j===12)mS(t,.22);if(j%2===0)mZ(t,.02,.035,8000);
+    if(j===0&&bar%2===0)[0,3,6].forEach(x=>mN('square',mf(r+24+x),t,e*7,.025,{det:12,lp:1800}));if(bar===3&&j===8)mN('sawtooth',mf(r+24),t,e*8,.045,{to:mf(r+36)})}},
+  bonus:{bpm:152,fn(i,t,e){const j=i%16,bar=Math.floor(i/16)%4,root=[60,65,67,60][bar],arp=[0,4,7,12,16,12,7,4];
+    mN('square',mf(root+12+arp[j%8]),t,e*.8,.04);if(j%2===0)mN('triangle',mf(root-12+(j%4?7:0)),t,e*1.6,.2);
+    if(j%4===0)mK(t,.35);if(j===4||j===12)mS(t,.13);mZ(t,.02,.03,9000);
+    if(bar===3&&j>=8)mN('square',mf(72+(j-8)*2),t,e*.9,.04)}}
+};
+function musicTick(){if(!AC||!musicOn||muted)return;
+  const want=bonusOn?'bonus':blobs.some(b=>b.boss)&&state==='play'?'boss':'main';
+  if(want!==musicMode){musicMode=want;step=0;nextT=AC.currentTime+.06}
+  if(nextT<AC.currentTime-.2)nextT=AC.currentTime+.05;const T=TRACKS[musicMode],e=60/T.bpm/4;
+  while(nextT<AC.currentTime+.15){T.fn(step,nextT,e);nextT+=e;step++}}
 function toggleMute(){muted=!muted;$('mute').textContent=muted?'✕':'♪';if(muted)hissOn(false);else if(AC)nextT=AC.currentTime+.05}
 $('view').addEventListener('click',e=>{e.stopPropagation();cycleView();$('view').blur()});
 $('mute').addEventListener('click',e=>{e.stopPropagation();initAudio();toggleMute();$('mute').blur()});
@@ -582,8 +621,12 @@ function update(dt){
     if(!R.clean&&!blobs.some(b=>b.room===k)){R.clean=true;addScore(500);sfx.room();say(R.name+' is fresh!','+500');
       for(let n=0;n<60;n++){const [c,r]=R.tiles[Math.random()*R.tiles.length|0];emit({x:c*TS+rnd(0,TS),y:rnd(.3,2.6),z:r*TS+rnd(0,TS),vx:0,vy:rnd(.2,.6),vz:0,t:0,max:rnd(.8,1.6),c:[1,.97,.8],grav:0})}}
     if(R.clean&&R.lv<1){R.lv=Math.min(1,R.lv+dt*.8);R.light.intensity=R.lv*1.1}}
-  if(!clearT&&Object.values(rooms).every(R=>R.clean)){clearT=3.2;const bonus=Math.max(0,Math.round((180-elapsed)*25));addScore(1500+bonus);say('HOUSE IS FRESH!','+1500 · speed bonus +'+bonus,3);sfx.room()}
-  if(clearT){clearT-=dt;if(clearT<=0)startNight(night+1)}
+  if(bonusOn){bonusT-=dt;for(let i=coins.length-1;i>=0;i--){const c=coins[i],q=c.g.position;c.ph+=dt*3;c.g.rotation.y+=dt*3;q.y=1.1+Math.sin(c.ph)*.15;
+      if(Math.hypot(q.x-pos.x,q.z-pos.z)<(c.big?1.3:1)){const v=c.big?500:100;addScore(v);sfx.coin(c.big);for(let k=0;k<14;k++)emit({x:q.x,y:q.y,z:q.z,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),t:0,max:rnd(.4,.8),c:[1,.8,.25],grav:5});scene.remove(c.g);coins.splice(i,1)}}
+    if(!coins.length){addScore(3000);say('ALL COINS!','Perfect bonus +3000',2.2);sfx.room();bonusOn=false;clearT=2.4;bonusDone=true}
+    else if(bonusT<=0){say('TIME!','Bonus round over',2);bonusOn=false;clearT=2.4;bonusDone=true}}
+  if(!clearT&&!bonusOn&&!bonusDone&&Object.values(rooms).every(R=>R.clean)){clearT=3.2;const bonus=Math.max(0,Math.round((180-elapsed)*25));addScore(1500+bonus);say('HOUSE IS FRESH!','+1500 · speed bonus +'+bonus,3);sfx.room()}
+  if(clearT){clearT-=dt;if(clearT<=0){clearT=0;if(bonusDone){bonusDone=false;clearCoins();startNight(night+1)}else if(night%3===2)startBonus();else startNight(night+1)}}
 }
 
 /* ---------- render ---------- */
@@ -593,6 +636,7 @@ function drawMini(){
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const t=MAP[r][c];if(t==='#')continue;mg.fillStyle=rooms[t].clean?'rgba(255,240,200,.55)':'rgba(120,140,190,.28)';mg.fillRect(c*TS*sx,r*TS*sz,TS*sx+.5,TS*sz+.5)}
   for(const b of blobs){const c=COLORS[b.type];mg.fillStyle=`rgb(${c.map(v=>v*255|0)})`;mg.beginPath();mg.arc(b.g.position.x*sx,b.g.position.z*sz,b.boss?9:4.5,0,7);mg.fill()}
   mg.save();mg.translate(pos.x*sx,pos.z*sz);mg.rotate(-yaw+Math.PI);mg.fillStyle='#fff';mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,6);mg.lineTo(-6,6);mg.closePath();mg.fill();mg.restore();
+  mg.fillStyle='#ffc83a';for(const c of coins){mg.beginPath();mg.arc(c.g.position.x*sx,c.g.position.z*sz,c.big?5:3,0,7);mg.fill()}
   for(const st of stations){mg.fillStyle=st.charge>20?'#2fb7ff':'#2a4a66';mg.fillRect(st.x*sx-6,st.z*sz-6,12,12);mg.strokeStyle='#fff';mg.lineWidth=2;mg.strokeRect(st.x*sx-6,st.z*sz-6,12,12)}
 }
 function render(dt){
@@ -617,7 +661,7 @@ function render(dt){
   pGeo.setDrawRange(0,n);pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;
   renderer.render(scene,camera);
   if(state==='play'){$('score').textContent=score.toLocaleString();$('meterB').style.width=meter+'%';$('meterW').classList.toggle('full',grenades>=3);$('nadeHud').textContent=grenades&&!document.body.classList.contains('touch')?'G: GRENADE x'+grenades:'';$('nade').hidden=!grenades;$('nadeN').textContent=grenades;const left=Object.values(rooms).filter(R=>!R.clean).length;
-    $('where').textContent='Night '+(night+1)+' · '+(rooms[tileAt(pos.x,pos.z)]||{name:''}).name+' · '+left+' room'+(left===1?'':'s')+' left';
+    if(bonusOn||bonusDone)$('where').textContent='BONUS ROUND · '+Math.max(0,Math.ceil(bonusT))+'s · '+coins.length+' coins left';else $('where').textContent='Night '+(night+1)+' · '+(rooms[tileAt(pos.x,pos.z)]||{name:''}).name+' · '+left+' room'+(left===1?'':'s')+' left';
     const boss=blobs.find(b=>b.boss);$('bossbar').hidden=!boss;if(boss){$('bossB').style.width=(100*boss.hp/boss.max)+'%';$('bossName').textContent=boss.phase2?'THE BIG STINK (ANGRY)':'THE BIG STINK'}
     $('freshB').style.width=fresh+'%';$('freshB').style.background=fresh<30?'#ff6b6b':'#7dff5a';$('tankB').style.width=tankV+'%';drawMini()}
 }
@@ -628,7 +672,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;musicTick();
   if(state==='title'){for(const b of blobs){b.ph+=dt*2;const p=b.g.position;p.y=b.s+.3+Math.sin(b.ph)*.25;b.face.rotation.set(0,Math.atan2(camera.position.x-p.x,camera.position.z-p.z),0)}}
   update(dt);render(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__stink={spawn(t){makeBlob(t,pos.x+fwd.x*5,pos.z+fwd.z*5,1)},get types(){return blobs.map(b=>b.type).join(',')},giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
+window.__stink={bonus:()=>startBonus(),get coin0(){const c=coins[0];return c?[c.g.position.x,c.g.position.z]:null},get coins(){return coins.length},get bonusOn(){return bonusOn},get music(){return musicMode},spawn(t){makeBlob(t,pos.x+fwd.x*5,pos.z+fwd.z*5,1)},get types(){return blobs.map(b=>b.type).join(',')},giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
 }
 </script>
 </body>
