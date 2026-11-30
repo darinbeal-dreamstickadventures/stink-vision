@@ -64,13 +64,16 @@ canvas#c{display:block;width:100%;height:100%}
 .ctaRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn.call{background:#2a2ba0;color:#fff}.btn.ghost{background:transparent;color:#e8f4ff;border:2px solid rgba(200,230,255,.5)}
-#cf,#couponShow{width:min(340px,100%);background:rgba(125,255,90,.08);border:1px solid rgba(125,255,90,.4);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+#couponShow{width:min(340px,100%);background:rgba(125,255,90,.08);border:1px solid rgba(125,255,90,.4);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center}
+#cf{display:flex;flex-direction:column;gap:8px;text-align:left}
+#smsBtn{width:100%}
+.linkBtn{background:none;border:0;color:#9fd8ff;text-decoration:underline;font:800 14px Nunito,system-ui;cursor:pointer;padding:6px;min-height:36px}
 #cf b,#couponShow b{color:#7dff5a}
 #em{font:16px Nunito,system-ui;padding:10px 12px;border-radius:10px;border:2px solid #7dff5a;background:#0d1226;color:#fff;touch-action:manipulation}
 #cf label.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#cfe6ff}
 #cf label.chk input{width:18px;height:18px;margin-top:1px}
-#cfMsg{min-height:1.1em;font-size:14px;color:#ffb39a !important}
-#cCode{font:24px Bungee,system-ui;letter-spacing:2px}
+#over #cfMsg{min-height:1.1em;font-size:14px;color:#ffb39a}
+#cCode{font:28px Bungee,system-ui;letter-spacing:2px;color:#fff;background:#0d1226;border:2px dashed #7dff5a;border-radius:10px;padding:8px 6px;user-select:text;-webkit-user-select:text}
 .hint2{font-size:13px;color:#8aa0c8 !important}
 #pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:142px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(200,230,255,.45);background:rgba(0,0,0,.4);color:#e8f4ff;font:15px Bungee,system-ui;cursor:pointer;z-index:5;display:none}
 .playing #pauseBtn{display:block}
@@ -144,18 +147,22 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <button class="btn" id="resume">Resume</button>
   <button class="btn ghost" id="howBtn">How to play</button>
   <button class="btn ghost" id="endJob">End job and post score</button>
-  <a class="btn call" href="tel:+18018003607">Call or text 801-800-3607</a></div></div>
+  <a class="btn call" href="tel:+18019003607">Call or text (801) 900-3607</a></div></div>
 <div id="over" hidden><div class="ovIn">
   <div class="ovL"><img src="logo.png" alt="Master Odor Removal" style="width:min(220px,50vw);height:auto"><h2 id="ovTitle">OVERWHELMED!</h2><div class="big" id="ovScore"></div><p id="ovBest"></p>
     <form id="nf" autocomplete="off" hidden><label for="nm">Post your score</label><div class="row"><input id="nm" maxlength="10" placeholder="Your name" autocapitalize="characters" spellcheck="false" enterkeyhint="send"><button class="btn" type="submit">Post</button></div><p id="nfMsg" role="status"></p></form>
-    <form id="cf" hidden novalidate><div><b>You earned 10% off</b> your next odor removal service! Where should we send your coupon?</div>
-      <input id="em" type="email" placeholder="you@email.com" autocomplete="email" inputmode="email" aria-label="Email address">
-      <label class="chk"><input type="checkbox" id="optin"> Also send me occasional offers from Master Odor Removal</label>
-      <button class="btn" type="submit">Email my coupon</button><p id="cfMsg" role="status"></p></form>
-    <div id="couponShow" hidden><div>Your 10% off code:</div><div id="cCode"></div><div id="cNote" class="hint2"></div></div>
+    <div id="couponShow" hidden><div><b>You earned 10% off</b> your next odor removal!</div>
+      <div id="cCode">MOR10-·····</div>
+      <a class="btn" id="smsBtn" href="sms:+18019003607">Claim by text</a>
+      <div id="cNote" class="hint2">Tap to text your code to (801) 900-3607 and book. Or just screenshot this screen.</div>
+      <button type="button" id="emailToggle" class="linkBtn">Email it to me instead</button>
+      <form id="cf" hidden novalidate>
+        <input id="em" type="email" placeholder="you@email.com" autocomplete="email" inputmode="email" aria-label="Email address">
+        <label class="chk"><input type="checkbox" id="optin"> Also send me occasional offers from Master Odor Removal</label>
+        <button class="btn" type="submit">Email my code</button><p id="cfMsg" role="status"></p></form></div>
     <p class="hint2" id="unlockHint" hidden>Score 5,000 or more to unlock 10% off your next odor removal</p>
     <div class="ctaRow"><button class="btn" id="again">Play again</button><button class="btn ghost" id="shareBtn">Share my score</button></div>
-    <div class="ctaRow"><a class="btn call" href="tel:+18018003607">Call or text 801-800-3607</a></div>
+    <div class="ctaRow"><a class="btn call" href="tel:+18019003607">Call or text (801) 900-3607</a></div>
     <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Visit masterodorremovalutah.com</a></div>
   <div class="ovR" id="boardWrap" hidden><h3>TOP CLEANERS</h3><ol id="board"></ol></div>
 </div></div>
@@ -555,7 +562,7 @@ $('nf').addEventListener('submit',async e=>{e.preventDefault();const name=$('nm'
     board=d.list;myEntry=d.entry;boardOk=true;$('nf').hidden=true;$('ovBest').textContent=d.rank?'You placed #'+d.rank+'!':'Score posted!';renderBoard();sfx.room();try{$('nm').blur()}catch(_){}
   }catch(err){$('nfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the scoreboard")+'. Try again.'}});
 function gameOver(ended){paused=false;$('pauseMenu').hidden=true;$('coach').hidden=true;tut=null;$('ovTitle').textContent=ended?'JOB ENDED':'OVERWHELMED!';state='over';slowT=0;bonusOn=false;bonusDone=false;myEntry=null;$('bossbar').hidden=true;musicOn=false;hissOn(false);sfx.over();document.body.classList.remove('playing');if(score>best){best=score;try{localStorage.setItem('stinkBest3d',best)}catch(e){}}
-  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('cf').hidden=score<5000;$('couponShow').hidden=true;$('unlockHint').hidden=score>=5000;$('cfMsg').textContent='';$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
+  $('ovScore').textContent='Score '+score.toLocaleString();$('ovBest').textContent=(score>=best&&score>0?'New best! ':'Best: ')+best.toLocaleString()+' · Reached night '+(night+1);$('nf').hidden=!(score>0);$('cf').hidden=true;$('couponShow').hidden=score<5000;$('unlockHint').hidden=score>=5000;$('cfMsg').textContent='';$('emailToggle').hidden=false;if(score>=5000)getCoupon();$('nm').value=savedName;$('nfMsg').textContent='';renderBoard();if(!boardOk)loadBoard();
   setTimeout(()=>{$('over').hidden=false;$('hud').hidden=true;$('mini').hidden=true},900)}
 $('go').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
 
@@ -697,14 +704,24 @@ $('howTitle').addEventListener('click',e=>{e.stopPropagation();forceTut=true;sta
 let forceTut=false;
 /* ---------- coupon + share ---------- */
 $('em').addEventListener('blur',()=>setTimeout(resetZoom,100));
+let myCode=null;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function setSms(code){const body='Hi! I earned 10% off in Stink Vision. My code is '+code+". I'd like to book an odor treatment.";
+  $('smsBtn').href='sms:+18019003607'+(isIOS?'&':'?')+'body='+encodeURIComponent(body);
+  const touch=document.body.classList.contains('touch');$('smsBtn').hidden=!touch;
+  $('cNote').textContent=touch?'Tap to text your code to (801) 900-3607 and book. Or just screenshot this screen.':'Text this code to (801) 900-3607 to book, or call us. Expires in 90 days.'}
+async function getCoupon(){myCode=null;$('cCode').textContent='MOR10-·····';
+  try{const r=await fetch('/api/coupon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:savedName,score,night:night+1})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.code)throw 0;myCode=d.code}
+  catch(e){const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';myCode='MOR10-'+Array.from({length:5},()=>ch[Math.random()*ch.length|0]).join('')}
+  $('cCode').textContent=myCode;setSms(myCode);sfx.ready()}
+$('emailToggle').addEventListener('click',()=>{$('cf').hidden=false;$('emailToggle').hidden=true});
 $('cf').addEventListener('submit',async e=>{e.preventDefault();const email=$('em').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){$('cfMsg').textContent='Enter a valid email address.';return}
   $('cfMsg').textContent='Sending…';
-  try{const r=await fetch('/api/coupon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,name:savedName,score,night:night+1,optin:$('optin').checked})});
-    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not get your coupon');
-    $('cf').hidden=true;$('couponShow').hidden=false;$('cCode').textContent=d.code;
-    $('cNote').textContent=(d.emailed?'We emailed it to '+email+'. ':'Screenshot this code. ')+'Expires '+d.expires+'. Mention it when you book.';sfx.ready();try{$('em').blur()}catch(_){}
-  }catch(err){$('cfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the server")+'. Try again.'}});
+  try{const r=await fetch('/api/coupon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,code:myCode,name:savedName,score,night:night+1,optin:$('optin').checked})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not send');
+    $('cfMsg').style.color='#9ef08a';$('cfMsg').textContent=d.emailed?'Sent! Check your inbox for '+d.code+'.':'Saved! Email isn\'t available right now, so screenshot your code.';try{$('em').blur()}catch(_){}
+  }catch(err){$('cfMsg').style.color='';$('cfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the server")+'. Try again.'}});
 $('shareBtn').addEventListener('click',async()=>{const url=location.origin+'/',text='I scored '+score.toLocaleString()+' in Stink Vision by Master Odor Removal. Can you beat me?';
   try{if(navigator.share){await navigator.share({title:'Stink Vision',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);$('shareBtn').textContent='Link copied!'}catch(e){$('shareBtn').textContent='Copy failed'}setTimeout(()=>$('shareBtn').textContent='Share my score',2500)});

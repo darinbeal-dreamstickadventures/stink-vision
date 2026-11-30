@@ -1,5 +1,5 @@
-// Stink Vision reward: emails a 10% off coupon to players who score high enough,
-// and saves each claim to a private lead list (see leads.mjs).
+// Stink Vision reward: gives players who score high enough a 10% off code (shown on screen, claimed by text),
+// optionally emails it, and saves every code to a private list (see leads.mjs) so codes can be verified.
 //
 // Needs these environment variables in Netlify (Project configuration > Environment variables):
 //   GMAIL_USER          the Gmail address that sends the coupon (more.utah@gmail.com)
@@ -9,7 +9,7 @@ import nodemailer from "nodemailer";
 
 const MIN_SCORE = 5000;
 const SITE = "https://masterodorgame.netlify.app";
-const PHONE = "801-800-3607";
+const PHONE = "(801) 900-3607";
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -31,27 +31,29 @@ export default async (req, context) => {
   const score = Math.floor(Number(body.score));
   const night = Math.floor(Number(body.night));
   const optin = !!body.optin;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Enter a valid email" }, 400);
+  const askedCode = String(body.code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Enter a valid email" }, 400);
   if (!Number.isFinite(score) || score < MIN_SCORE || score > 40000 + night * 40000) return json({ error: "Score doesn't qualify" }, 400);
 
   const ip = (context && context.ip) || "unknown";
   const limits = getStore("coupon-limits");
   const hits = JSON.parse((await limits.get(ip)) || "[]").filter((t) => Date.now() - t < 3600e3);
-  if (hits.length >= 5) return json({ error: "Too many tries. Try again later." }, 429);
+  if (hits.length >= 8) return json({ error: "Too many tries. Try again later." }, 429);
   hits.push(Date.now());
   await limits.set(ip, JSON.stringify(hits));
 
+  // one record per code; an email can be attached to a code the player already has
   const leads = getStore("leads");
-  let lead = await leads.get(email, { type: "json" });
-  const fresh = !lead;
+  let lead = askedCode ? await leads.get(askedCode, { type: "json" }) : null;
   if (!lead) {
+    let code = makeCode();
+    while (await leads.get(code)) code = makeCode();
     const expires = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
-    lead = { email, name, score, night, optin, code: makeCode(), expires, t: Date.now() };
-  } else {
-    lead.score = Math.max(lead.score, score);
-    lead.optin = lead.optin || optin;
+    lead = { code, name, score, night, email: "", optin: false, expires, t: Date.now() };
   }
-  await leads.setJSON(email, lead);
+  if (email) { lead.email = email; lead.optin = lead.optin || optin; }
+  await leads.setJSON(lead.code, lead);
+  if (!email) return json({ code: lead.code, expires: lead.expires });
 
   const user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) return json({ code: lead.code, expires: lead.expires, emailed: false, note: "email-not-configured" });
@@ -69,11 +71,11 @@ export default async (req, context) => {
         <p>Thanks for playing <b>Stink Vision</b>${name ? ", " + esc(name) : ""}. You scored <b>${score.toLocaleString()}</b> and earned 10% off your next odor removal service.</p>
         <p style="text-align:center;font-size:28px;font-weight:bold;letter-spacing:3px;background:#eef8dc;border:2px dashed #7cc520;padding:14px;border-radius:10px">${esc(lead.code)}</p>
         <p style="text-align:center;color:#555">Expires ${lead.expires}</p>
-        <p style="text-align:center"><a href="tel:+18018003607" style="background:#2a2ba0;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Call or text ${PHONE}</a></p>
+        <p style="text-align:center"><a href="tel:+18019003607" style="background:#2a2ba0;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Call or text ${PHONE}</a></p>
         <p style="text-align:center;color:#555">Mention your code when you book.</p>
         <p style="text-align:center;margin-top:24px"><a href="${SITE}">Play Stink Vision again</a></p></div>`,
     });
-    return json({ code: lead.code, expires: lead.expires, emailed: true, repeat: !fresh });
+    return json({ code: lead.code, expires: lead.expires, emailed: true });
   } catch (e) {
     return json({ code: lead.code, expires: lead.expires, emailed: false, note: "send-failed" });
   }
