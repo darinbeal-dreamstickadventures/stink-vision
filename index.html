@@ -81,6 +81,17 @@ canvas#c{display:block;width:100%;height:100%}
 #stick{pointer-events:auto;position:relative;width:132px;height:132px;border-radius:50%;background:rgba(200,230,255,.08);border:3px solid rgba(200,230,255,.35);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(200,230,255,.35);border:2px solid rgba(255,255,255,.6)}
 #spray{pointer-events:auto;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.55);color:#fff;font:18px Bungee,system-ui;display:flex;align-items:center;justify-content:center;touch-action:none}
+#meterW b{background:linear-gradient(90deg,#ff5a5a,#ffb347)}#meterW.full b{animation:pulse .5s infinite alternate}
+@keyframes pulse{to{filter:brightness(1.6)}}
+#nadeHud{font:clamp(9px,1.5cqw,15px) Bungee,system-ui;color:#ff6b5a;white-space:nowrap}
+#combo{position:absolute;left:2cqw;top:6cqw;font:clamp(14px,3.4cqw,34px) Bungee,system-ui;color:#ffd35c;text-shadow:0 3px 0 #050712,0 0 18px rgba(255,211,92,.6);pointer-events:none;transform-origin:left center}
+#combo small{display:block;font:800 clamp(9px,1.4cqw,14px) Nunito,system-ui;color:#fff}
+#combo.pop{animation:cpop .25s}
+@keyframes cpop{from{transform:scale(1.5)}to{transform:scale(1)}}
+.rcol{display:flex;flex-direction:column;align-items:center;gap:12px}
+#nade{pointer-events:auto;position:relative;width:84px;height:84px;border-radius:50%;background:#d8322a;border:3px solid #ffb3a8;color:#fff;font:12px Bungee,system-ui;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:0 0 22px rgba(255,80,60,.7);animation:pulse .6s infinite alternate}
+#nade b{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#fff;color:#d8322a;font:15px Bungee,system-ui;display:flex;align-items:center;justify-content:center}
+#nade.on{transform:scale(.92)}
 #spray span{text-align:center;line-height:1.25;font-size:15px}
 #spray.on{background:rgba(255,255,255,.35)}
 #view{position:fixed;top:calc(8px + env(safe-area-inset-top));right:62px;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(200,230,255,.45);background:rgba(0,0,0,.4);color:#e8f4ff;font:13px Bungee,system-ui;cursor:pointer;z-index:5;display:none}
@@ -96,13 +107,14 @@ canvas#c{display:block;width:100%;height:100%}
 <div id="wrap"><div id="frame">
   <canvas id="c" aria-label="Stink Vision game"></canvas>
   <div id="vig"></div>
-  <div id="hud" hidden><span id="score">0</span><span id="where"></span><span class="bar">Fresh <i><b id="freshB"></b></i></span><span class="bar" id="tank">Tank <i><b id="tankB"></b></i></span></div>
+  <div id="hud" hidden><span id="score">0</span><span id="where"></span><span class="bar">Fresh <i><b id="freshB"></b></i></span><span class="bar" id="tank">Tank <i><b id="tankB"></b></i></span><span class="bar" id="meterW">Master <i><b id="meterB"></b></i></span><span id="nadeHud"></span></div>
   <canvas id="mini" width="300" height="220" hidden></canvas>
   <div id="bossbar" hidden><span id="bossName">THE BIG STINK</span><i><b id="bossB"></b></i></div>
+  <div id="combo" hidden></div>
   <div id="msg"></div>
   <div class="screen" id="title"><h1>STINK VISION</h1><p>A Master Odor Removal game</p>
     <p>Walk the dark house, hunt down the glowing stink blobs and blast them with your backpack sprayer. Clean every room to turn the lights back on.</p>
-    <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or mouse wheel · V view · M mute</p></div>
+    <p id="top" hidden></p><button class="btn" id="go">Start the job</button><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or wheel · G grenade · V view · M mute</p></div>
   <div class="screen" id="err" hidden><h2>Couldn't load 3D</h2><p>This game needs a browser with 3D graphics turned on. Try reloading, or open it in Safari or Chrome.</p></div>
 </div></div>
 <button id="mute" aria-label="Toggle sound">♪</button>
@@ -114,7 +126,7 @@ canvas#c{display:block;width:100%;height:100%}
     <a class="cta" href="https://masterodorremovalutah.com" target="_blank" rel="noopener">Real odor problem? Call Master Odor Removal</a></div>
   <div class="ovR" id="boardWrap" hidden><h3>TOP CLEANERS</h3><ol id="board"></ol></div>
 </div></div>
-<div id="controls"><div id="stick"><div id="knob"></div></div><div id="spray"><span>▲<br>SPRAY<br>▼</span></div></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div class="rcol"><div id="nade" hidden>GRENADE<b id="nadeN">1</b></div><div id="spray"><span>▲<br>SPRAY<br>▼</span></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -268,7 +280,7 @@ const parts={};
 }
 
 /* ---------- first-person hands ---------- */
-let viewMode=0,aimP=0;const AIM_MIN=-.5,AIM_MAX=.8;const VIEWS=['Behind','First person','Overhead'];
+let viewMode=0,aimP=0,combo=0,comboT=0,meter=0,grenades=0;const nades=[],blasts=[];const AIM_MIN=-.5,AIM_MAX=.8;const VIEWS=['Behind','First person','Overhead'];
 scene.add(camera);const fp=new THREE.Group();camera.add(fp);fp.visible=false;
 {const sk=new THREE.MeshStandardMaterial({color:0xf0c29a}),bl=new THREE.MeshStandardMaterial({color:0x15161a});
   const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.11,.11,.42),bl);sleeve.position.set(.3,-.1,-.5);fp.add(sleeve);
@@ -277,6 +289,26 @@ scene.add(camera);const fp=new THREE.Group();camera.add(fp);fp.visible=false;
   const nz=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.1),new THREE.MeshStandardMaterial({color:0x333333}));nz.position.set(.28,.04,-1.66);fp.add(nz);
   fp.position.set(0,-.36,0);}
 function cycleView(){viewMode=(viewMode+1)%3;say(VIEWS[viewMode]+' view','',.9)}
+/* ---------- odor grenades ---------- */
+const nadeGeo=new THREE.CylinderGeometry(.13,.13,.34,14),nadeMat=new THREE.MeshStandardMaterial({color:0xd8322a,emissive:0x5a0a06,roughness:.4}),bandMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x444444});
+function throwNade(){
+  if(state!=='play'||grenades<=0)return;grenades--;
+  const g=new THREE.Group();g.add(new THREE.Mesh(nadeGeo,nadeMat));const band=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.08,14),bandMat);g.add(band);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.1,10),new THREE.MeshStandardMaterial({color:0x333333}));top.position.y=.22;g.add(top);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xff5040,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(1.3,1.3,1);g.add(gl);
+  const st=pos.clone().addScaledVector(fwd,.7).addScaledVector(right,.3);g.position.set(st.x,1.6,st.z);scene.add(g);
+  const p=clamp(aimP+.45,.15,1.1),v=13;nades.push({g,vx:fwd.x*Math.cos(p)*v,vy:Math.sin(p)*v,vz:fwd.z*Math.cos(p)*v,t:0});
+  sfx.toss();say('ODOR GRENADE!','',.8);
+}
+function explode(x,y,z){
+  const RAD=6;
+  for(let k=0;k<200;k++){const a=rnd(0,Math.PI*2),e=rnd(-.2,1.2),v=rnd(4,15);emit({x,y:Math.max(.4,y),z,vx:Math.cos(a)*v*Math.cos(e),vy:Math.sin(e)*v,vz:Math.sin(a)*v*Math.cos(e),t:0,max:rnd(.6,1.3),c:Math.random()<.7?[1,1,1]:[.55,.85,1],grav:5})}
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,Math.max(.4,y),z);scene.add(m);blasts.push({m,t:0});
+  boom.color.setRGB(1,1,1);boom.position.set(x,2,z);boom.intensity=9;shake=.9;sfx.blast();
+  for(const b of blobs){const bp=b.g.position;if(Math.hypot(bp.x-x,bp.z-z)<RAD+b.s){b.hp-=b.boss?Math.round(b.max*.22):99999;b.hit=.3}}
+  for(let i=spits.length-1;i>=0;i--){const q=spits[i].g.position;if(Math.hypot(q.x-x,q.z-z)<RAD)popSpit(i,true)}
+  fresh=Math.min(100,fresh+8);
+}
 /* ---------- particles ---------- */
 const MAXP=1400,pPos=new Float32Array(MAXP*3),pCol=new Float32Array(MAXP*3);
 const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
@@ -313,9 +345,13 @@ function killBlob(i){
   boom.color.setRGB(...c);boom.position.copy(p);boom.intensity=b.boss?6:3.5;
   const sp=new THREE.Mesh(new THREE.CircleGeometry(b.s*1.1,24),new THREE.MeshBasicMaterial({color:new THREE.Color(...c),transparent:true,opacity:.55,depthWrite:false}));sp.rotation.x=-Math.PI/2;sp.position.set(p.x,.02+splats.length*.001,p.z);scene.add(sp);splats.push({m:sp,t:0});
   scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});blobs.splice(i,1);
-  addScore(b.boss?3000:Math.round(80+b.s0*60));sfx.pop(b.boss);shake=b.boss?.6:.18;
+  combo=comboT>0?combo+1:1;comboT=3;const mult=Math.min(combo,5),base=b.boss?3000:Math.round(80+b.s0*60),pts=base*mult;
+  addScore(pts);sfx.pop(b.boss);shake=Math.max(shake,b.boss?.6:.18);
+  if(combo>1){const c=$('combo');c.hidden=false;c.innerHTML='';const t=document.createElement('div');t.textContent='COMBO x'+mult;const sm=document.createElement('small');sm.textContent=combo+' odors in a row';c.append(t,sm);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');sfx.combo(mult)}
+  meter+=b.boss?60:10+Math.min(combo,5)*4;
+  while(meter>=100){meter-=100;if(grenades<3){grenades++;setTimeout(()=>say('ODOR GRENADE READY!',document.body.classList.contains('touch')?'Tap the red GRENADE button':'Press G to throw',1.6),400);sfx.ready()}else{meter=100;break}}
   if(!b.boss&&b.s0>1.05&&night>=1){for(let k=0;k<2;k++)makeBlob(b.type,p.x+rnd(-1,1),p.z+rnd(-1,1),.6)}
-  say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!',b.boss?'+3000':'+'+Math.round(80+b.s0*60),b.boss?2.4:1.1);
+  say(b.boss?'THE BIG STINK IS REMOVED!':'ODOR REMOVED!','+'+pts.toLocaleString()+(mult>1?'  ·  x'+mult+' COMBO':''),b.boss?2.4:1.1);
 }
 
 /* ---------- game state ---------- */
@@ -325,7 +361,7 @@ try{best=+localStorage.getItem('stinkBest3d')||0}catch(e){}
 function addScore(n){score+=n}
 function say(a,b='',t=1.6){$('msg').innerHTML='';const d=document.createElement('div');d.textContent=a;$('msg').appendChild(d);if(b){const s=document.createElement('small');s.textContent=b;$('msg').appendChild(s)}$('msg').style.opacity=1;msgT=t}
 function startNight(n){
-  night=n;for(const s of spits)scene.remove(s.g);spits.length=0;for(const w of shocks)scene.remove(w.m);shocks.length=0;for(const st of stations)st.charge=100;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const s of splats)scene.remove(s.m);splats.length=0;
+  night=n;for(const n2 of nades)scene.remove(n2.g);nades.length=0;for(const s of spits)scene.remove(s.g);spits.length=0;for(const w of shocks)scene.remove(w.m);shocks.length=0;for(const st of stations)st.charge=100;for(const b of blobs)scene.remove(b.g);blobs.length=0;for(const s of splats)scene.remove(s.m);splats.length=0;
   for(const k in rooms){const R=rooms[k];R.clean=k==='E';R.lv=R.clean?1:0;R.light.intensity=R.lv*1.1;
     const types=BLOBTYPES[k];if(!types.length)continue;
     const n2=k==='H'?1+Math.floor(n/2):2+Math.min(n,3)+(n>2?1:0);
@@ -335,7 +371,7 @@ function startNight(n){
   say('NIGHT '+(n+1),n%3===2?'Something BIG is lurking in the living room…':'Clean every room to turn the lights on',2.6);
   if(n%3===2)setTimeout(()=>sfx.boss(),900);
 }
-function startGame(){initAudio();aimP=0;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
+function startGame(){initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
 /* ---------- leaderboard ---------- */
 let board=[],boardOk=false,myEntry=null,savedName='';
 try{savedName=localStorage.getItem('stinkName')||''}catch(e){}
@@ -376,6 +412,10 @@ const sfx={
   over:()=>[392,349,311,262].forEach((f,i)=>tone('triangle',f,f*.97,.35,.08,i*.3)),
   refill:()=>{tone('sine',220,330,.12,.05);tone('sine',330,440,.1,.03,.06)},
   spit:()=>tone('square',260,120,.15,.05),
+  combo:m=>tone('square',500+m*120,900+m*160,.12,.05),
+  ready:()=>[660,880,1100,1320].forEach((f,i)=>tone('square',f,f,.09,.05,i*.07)),
+  toss:()=>tone('triangle',300,700,.2,.06),
+  blast:()=>{if(muted||!AC)return;tone('sine',140,30,1,.2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(200,t+1);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1.2)},
   slam:()=>{tone('sawtooth',90,30,.7,.12);tone('sine',60,30,.8,.15)}
 };
 const mf=m=>440*Math.pow(2,(m-69)/12);
@@ -390,7 +430,7 @@ $('mute').addEventListener('click',e=>{e.stopPropagation();initAudio();toggleMut
 /* ---------- input ---------- */
 const input={mx:0,my:0,spray:false,k:{}};
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if(e.code==='KeyV'&&state==='play')cycleView();if(e.code==='KeyR')input.k.au=1;if(e.code==='KeyF')input.k.ad=1});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(KM[e.code]){e.preventDefault();input.k[KM[e.code]]=1}if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(state==='play')input.spray=true;else if(!e.repeat&&(state==='title'||!$('over').hidden))startGame()}if(e.code==='KeyM')toggleMute();if(e.code==='KeyV'&&state==='play')cycleView();if(e.code==='KeyG'&&!e.repeat)throwNade();if(e.code==='KeyR')input.k.au=1;if(e.code==='KeyF')input.k.ad=1});
 addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.code==='KeyR')input.k.au=0;if(e.code==='KeyF')input.k.ad=0;if(KM[e.code])input.k[KM[e.code]]=0;if(e.code==='Space'||e.code==='KeyJ')input.spray=false});
 cvs.addEventListener('pointerdown',e=>{if(state==='play'&&!document.body.classList.contains('touch'))input.spray=true});
 addEventListener('pointerup',()=>{if(!document.body.classList.contains('touch'))input.spray=false});
@@ -400,6 +440,7 @@ stick.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();stickOn=
 stick.addEventListener('pointermove',e=>{if(stickOn)stickSet(e)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>stick.addEventListener(t,()=>{stickOn=false;input.mx=input.my=0;knob.style.transform=''}));
 let sbY=0,sbA=0,sbOn=false;
+const nb=$('nade');nb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();nb.classList.add('on');throwNade()});['pointerup','pointercancel','pointerleave'].forEach(t=>nb.addEventListener(t,()=>nb.classList.remove('on')));nb.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 sb.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();try{sb.setPointerCapture(e.pointerId)}catch(_){}sb.classList.add('on');input.spray=true;sbOn=true;sbY=e.clientY;sbA=aimP});
 sb.addEventListener('pointermove',e=>{if(sbOn)aimP=clamp(sbA+(sbY-e.clientY)/70*.5,AIM_MIN,AIM_MAX)});
 addEventListener('wheel',e=>{if(state==='play')aimP=clamp(aimP-e.deltaY*.0015,AIM_MIN,AIM_MAX)},{passive:true});
@@ -443,6 +484,13 @@ function update(dt){
   const sw=Math.sin(walkPh)*.6*Math.min(1,Math.abs(speed)/3);parts.legL.rotation.x=sw;parts.legR.rotation.x=-sw;parts.armL.rotation.x=-.9-sw*.4;
   tech.position.y=Math.abs(Math.sin(walkPh))*.05*Math.min(1,Math.abs(speed)/3);
 
+  if(comboT>0){comboT-=dt;if(comboT<=0){combo=0;$('combo').hidden=true}}
+  for(let i=nades.length-1;i>=0;i--){const n=nades[i],q=n.g.position;n.t+=dt;n.vy-=14*dt;const ox=q.x,oz=q.z;q.x+=n.vx*dt;q.y+=n.vy*dt;q.z+=n.vz*dt;n.g.rotation.x+=dt*9;n.g.rotation.z+=dt*5;
+    let boomNow=q.y<=.2||n.t>2.2;if(isWall(q.x,q.z)){q.x=ox;q.z=oz;boomNow=true}
+    if(!boomNow)for(const b of blobs){if(q.distanceTo(b.g.position)<b.s+.35){boomNow=true;break}}
+    if(Math.random()<.6)emit({x:q.x,y:q.y,z:q.z,vx:0,vy:.3,vz:0,t:0,max:.35,c:[1,.4,.3],grav:0});
+    if(boomNow){explode(q.x,q.y,q.z);scene.remove(n.g);nades.splice(i,1)}}
+  for(let i=blasts.length-1;i>=0;i--){const bl=blasts[i];bl.t+=dt;bl.m.scale.setScalar(1+bl.t*14);bl.m.material.opacity=Math.max(0,.6*(1-bl.t/.45));if(bl.t>.45){scene.remove(bl.m);blasts.splice(i,1)}}
   // aim
   aimP=clamp(aimP+((input.k.au||0)-(input.k.ad||0))*1.2*dt,AIM_MIN,AIM_MAX);parts.wandG.rotation.x=-aimP;parts.armR.rotation.x=-1.15-aimP*.85;fp.rotation.x=aimP*.85;
   // spray
@@ -528,7 +576,7 @@ function render(dt){
   const n=P.length;for(let i=0;i<n;i++){const p=P[i],k=1-p.t/p.max;pPos[i*3]=p.x;pPos[i*3+1]=p.y;pPos[i*3+2]=p.z;pCol[i*3]=p.c[0]*k;pCol[i*3+1]=p.c[1]*k;pCol[i*3+2]=p.c[2]*k}
   pGeo.setDrawRange(0,n);pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;
   renderer.render(scene,camera);
-  if(state==='play'){$('score').textContent=score.toLocaleString();const left=Object.values(rooms).filter(R=>!R.clean).length;
+  if(state==='play'){$('score').textContent=score.toLocaleString();$('meterB').style.width=meter+'%';$('meterW').classList.toggle('full',grenades>=3);$('nadeHud').textContent=grenades&&!document.body.classList.contains('touch')?'G: GRENADE x'+grenades:'';$('nade').hidden=!grenades;$('nadeN').textContent=grenades;const left=Object.values(rooms).filter(R=>!R.clean).length;
     $('where').textContent='Night '+(night+1)+' · '+(rooms[tileAt(pos.x,pos.z)]||{name:''}).name+' · '+left+' room'+(left===1?'':'s')+' left';
     const boss=blobs.find(b=>b.boss);$('bossbar').hidden=!boss;if(boss){$('bossB').style.width=(100*boss.hp/boss.max)+'%';$('bossName').textContent=boss.phase2?'THE BIG STINK (ANGRY)':'THE BIG STINK'}
     $('freshB').style.width=fresh+'%';$('freshB').style.background=fresh<30?'#ff6b6b':'#7dff5a';$('tankB').style.width=tankV+'%';drawMini()}
@@ -540,7 +588,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;musicTick();
   if(state==='title'){for(const b of blobs){b.ph+=dt*2;const p=b.g.position;p.y=b.s+.3+Math.sin(b.ph)*.25;b.face.rotation.set(0,Math.atan2(camera.position.x-p.x,camera.position.z-p.z),0)}}
   update(dt);render(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__stink={view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
+window.__stink={giveNade(){grenades=Math.min(3,grenades+1)},nade:()=>throwNade(),get combo(){return combo},get meter(){return meter},get grenades(){return grenades},view:()=>cycleView(),night:n=>startNight(n),get boss(){const b=blobs.find(b=>b.boss);return b?{hp:b.hp,max:b.max,p2:b.phase2}:null},hurtBoss(n){const b=blobs.find(b=>b.boss);if(b)b.hp-=n},goto(x,z,y){pos.set(x,0,z);yaw=y},get tank(){return tankV},setTank(v){tankV=v},get fresh(){return fresh},setFresh(v){fresh=v},get spits(){return spits.length},aim(){const b=blobs.filter(b=>!b.boss)[0];if(!b)return;const p=b.g.position;const R=rooms[b.room];pos.set(p.x,0,p.z+3);if(isWall(pos.x,pos.z))pos.set(p.x,0,p.z-3);yaw=Math.atan2(p.x-pos.x,p.z-pos.z);fresh=100},get state(){return state},get blobs(){return blobs.length},get score(){return score},start:startGame,input};
 }
 </script>
 </body>
