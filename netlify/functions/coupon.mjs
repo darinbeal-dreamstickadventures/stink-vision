@@ -8,7 +8,7 @@ import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
 
 const MIN_SCORE = 5000;
-const SITE = "https://masterodorgame.netlify.app";
+const SITE = "https://game.masterodorremovalutah.com";
 const PHONE = "(801) 900-3607";
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
