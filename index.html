@@ -17,6 +17,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
+#updNote{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;background:#7dff5a;color:#08160a;font:800 14px system-ui,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}
+#updNote[hidden]{display:none}
 /* VOICE: spooky-funny cleanup arcade
    IDEA: a night-time house call, seen over the tech's shoulder
    PICTURE: the 3D house itself, dark rooms lit by neon stink blobs
@@ -126,6 +128,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 </style>
 </head>
 <body>
+<div id="updNote" hidden>New version ready · it loads when you start your next game</div>
 <div id="wrap"><div id="frame">
   <canvas id="c" aria-label="Stink Vision game"></canvas>
   <div id="vig"></div>
@@ -561,7 +564,7 @@ function startNight(n){
   say('NIGHT '+(n+1),n===0?'Smokers and pets live here! Spray the ashtrays, pet stains and messes too':n%3===2?'Something BIG is lurking in the living room…':fresh2.length?'New odor'+(fresh2.length>1?'s':'')+': '+fresh2.map(t=>ODORNAME[t]).join(' & ')+'. '+ODORTIP[fresh2[0]]:'Clean every room to turn the lights on',3.2);
   if(n%3===2)setTimeout(()=>sfx.boss(),900);
 }
-function startGame(){paused=false;$('pauseMenu').hidden=true;let seen=false;try{seen=!!localStorage.getItem('stinkTut')}catch(e){}if(!seen||forceTut){setTimeout(startTutorial,2800)}else{tut=null;$('coach').hidden=true}forceTut=false;initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
+function startGame(){if(updateReady){location.reload();return}paused=false;$('pauseMenu').hidden=true;let seen=false;try{seen=!!localStorage.getItem('stinkTut')}catch(e){}if(!seen||forceTut){setTimeout(startTutorial,2800)}else{tut=null;$('coach').hidden=true}forceTut=false;initAudio();aimP=0;combo=0;comboT=0;meter=0;grenades=0;$('combo').hidden=true;score=0;fresh=100;state='play';$('title').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('mini').hidden=false;document.body.classList.add('playing');startNight(0);musicOn=true;if(AC){step=0;nextT=AC.currentTime+.1}}
 /* ---------- leaderboard ---------- */
 let board=[],boardOk=false,myEntry=null,savedName='';
 try{savedName=localStorage.getItem('stinkName')||''}catch(e){}
@@ -700,6 +703,13 @@ document.querySelectorAll('.btn').forEach(b=>b.addEventListener('touchend',e=>{e
 const fwd=new THREE.Vector3(),right=new THREE.Vector3(),camPos=new THREE.Vector3(0,6,0),camLook=new THREE.Vector3();
 function tryMove(o,dx,dz,r){const nx=o.x+dx;if(!isWall(nx+Math.sign(dx)*r,o.z-r*.7)&&!isWall(nx+Math.sign(dx)*r,o.z+r*.7))o.x=nx;const nz=o.z+dz;if(!isWall(o.x-r*.7,nz+Math.sign(dz)*r)&&!isWall(o.x+r*.7,nz+Math.sign(dz)*r))o.z=nz}
 let gagCD=0,refillCD=0;
+/* ---------- auto-update: picks up new versions between games, never mid-game ---------- */
+let baseTag=null,updateReady=false;
+async function siteTag(){const r=await fetch(location.pathname||'/',{method:'HEAD',cache:'no-store'});if(!r.ok)return null;return r.headers.get('etag')||r.headers.get('last-modified')}
+async function checkUpdate(){try{const t=await siteTag();if(!t)return;if(!baseTag){baseTag=t;return}if(t!==baseTag&&!updateReady){updateReady=true;if(state==='title')location.reload();else{const u=document.getElementById('updNote');if(u)u.hidden=false}}}catch(e){}}
+checkUpdate();setInterval(checkUpdate,180000);
+setInterval(()=>{const u=document.getElementById('updNote');if(u)u.hidden=!(updateReady&&state!=='play')},700);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ---------- pause menu ---------- */
 let paused=false;
 function setPause(on){if(state!=='play')return;paused=on;$('pauseMenu').hidden=!on;if(tut)$('coach').hidden=on;if(on){hissOn(false);input.spray=false;musicOn=false}else{musicOn=true;if(AC)nextT=AC.currentTime+.05}}
