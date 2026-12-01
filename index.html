@@ -45,7 +45,7 @@ canvas#c{display:block;width:100%;height:100%}
 #vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 12cqw rgba(90,255,60,.0);transition:box-shadow .2s}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.2cqw;background:radial-gradient(circle at 50% 40%,#141b3add,#05060ff2);padding:3cqw}
 .screen[hidden]{display:none}
-.screen h1{margin:0;font:clamp(24px,8cqw,80px) Bungee,system-ui;color:#7dff5a;text-shadow:0 0 30px rgba(125,255,90,.45)}
+.screen h1{margin:0;font:clamp(20px,5.6cqw,60px) Bungee,system-ui;line-height:1.05;text-wrap:balance;color:#7dff5a;text-shadow:0 0 30px rgba(125,255,90,.45)}
 .screen h2{margin:0;font:clamp(18px,5cqw,52px) Bungee,system-ui;color:#7dff5a}
 .screen p{margin:0;font-size:clamp(10px,1.9cqw,19px);color:#cfe6ff;max-width:70cqw}
 .screen .big{font:clamp(16px,3.6cqw,36px) Bungee,system-ui;color:#fff}
@@ -135,7 +135,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div id="combo" hidden></div>
   <div id="coach" hidden></div>
   <div id="msg"></div>
-  <div class="screen" id="title"><img src="logo.png" alt="Master Odor Removal" style="width:min(26cqw,240px);height:auto"><h1>STINK VISION</h1>
+  <div class="screen" id="title"><img src="logo.png" alt="Master Odor Removal" style="width:min(26cqw,240px);height:auto"><h1 id="gameTitle">MASTER ODOR REMOVAL GAME</h1>
     <p>Walk the dark house, hunt down the glowing stink blobs and blast them with your backpack sprayer. Clean every room to turn the lights back on.</p>
     <p id="top" hidden></p><div class="ctaRow"><button class="btn" id="go">Start the job</button><button class="btn ghost" id="howTitle" style="pointer-events:auto">How to play</button></div><p id="hint" style="opacity:.7">Move: W/S or arrows · Turn: A/D · Spray: hold Space · Aim: R/F or wheel · G grenade · V view · M mute</p></div>
   <div class="screen" id="err" hidden><h2>Couldn't load 3D</h2><p>This game needs a browser with 3D graphics turned on. Try reloading, or open it in Safari or Chrome.</p></div>
