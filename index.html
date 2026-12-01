@@ -81,7 +81,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 #pauseMenu .card{background:#0b1020;border:2px solid #23305a;border-radius:18px;padding:22px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
 #pauseMenu h2{margin:0 0 6px;font:34px Bungee,system-ui;color:#7dff5a}
 #pauseMenu .btn{width:100%}
-#coach{position:absolute;left:50%;bottom:4cqw;transform:translateX(-50%);max-width:80cqw;background:rgba(5,7,18,.82);border:2px solid #7dff5a;border-radius:14px;padding:.6em 1em;font:800 clamp(11px,2cqw,19px) Nunito,system-ui;color:#fff;text-align:center;pointer-events:none;transition:opacity .3s}
+#coach{cursor:pointer;position:absolute;left:50%;bottom:4cqw;transform:translateX(-50%);max-width:80cqw;background:rgba(5,7,18,.82);border:2px solid #7dff5a;border-radius:14px;padding:.6em 1em;font:800 clamp(11px,2cqw,19px) Nunito,system-ui;color:#fff;text-align:center;pointer-events:auto;touch-action:manipulation;transition:opacity .3s}
 #coach small{display:block;font-weight:700;color:#9fd8ff;font-size:.75em;margin-top:2px}
 #nf{display:flex;flex-direction:column;gap:6px;width:min(320px,100%)}
 #nf label{font-weight:800;color:#e8f4ff;text-align:left}
@@ -688,7 +688,7 @@ sb.addEventListener('pointermove',e=>{if(sbOn)aimP=clamp(sbA+(sbY-e.clientY)/70*
 addEventListener('wheel',e=>{if(state==='play')aimP=clamp(aimP-e.deltaY*.0015,AIM_MIN,AIM_MAX)},{passive:true});
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>sb.addEventListener(t,()=>{sb.classList.remove('on');input.spray=false;sbOn=false}));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-const zoomSafe=t=>t&&t.closest&&t.closest('#mute,#view,#pauseBtn,#pauseMenu,.btn,.cta,#over');
+const zoomSafe=t=>t&&t.closest&&t.closest('#mute,#view,#pauseBtn,#pauseMenu,#coach,.btn,.cta,#over');
 document.addEventListener('touchend',e=>{if(!zoomSafe(e.target))e.preventDefault()},{passive:false});
 document.addEventListener('touchstart',e=>{if(!zoomSafe(e.target)&&e.touches.length>1)e.preventDefault()},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -717,10 +717,11 @@ const TUT=[
   {t:()=>T()?'While holding SPRAY, slide your finger up or down to aim':'Press R and F to aim the wand up and down',s:'Aim down to clean pet stains, poop and ashtrays',done:c=>c.aimed>.25,min:3},
   {t:()=>'Low on juice? Step on a blue refill station',s:'Your backpack tank shows how much is left',done:c=>c.t>7},
   {t:()=>'Clean every room to turn the lights on',s:'Fill the Master meter to earn odor grenades',done:c=>c.t>6}];
-function startTutorial(){if(state!=='play')return;tut={i:0,c:{moved:0,sprayed:0,aimed:0,t:0},lx:pos.x,lz:pos.z,a0:aimP};showCoach()}
-function showCoach(){const st=TUT[tut.i],el=$('coach');el.textContent='';const d=document.createElement('div');d.textContent=st.t();const sm=document.createElement('small');sm.textContent=st.s+'  ·  Tip '+(tut.i+1)+' of '+TUT.length;el.append(d,sm);el.hidden=false}
+function startTutorial(){if(state!=='play')return;try{localStorage.setItem('stinkTut','1')}catch(e){}tut={i:0,c:{moved:0,sprayed:0,aimed:0,t:0},lx:pos.x,lz:pos.z,a0:aimP};showCoach()}
+function showCoach(){const st=TUT[tut.i],el=$('coach');el.textContent='';const d=document.createElement('div');d.textContent=st.t();const sm=document.createElement('small');sm.textContent=st.s+'  ·  Tip '+(tut.i+1)+' of '+TUT.length+'  ·  tap to skip';el.append(d,sm);el.hidden=false}
 function coachTick(dt){if(!tut)return;const c=tut.c;c.t+=dt;c.moved+=Math.hypot(pos.x-tut.lx,pos.z-tut.lz);tut.lx=pos.x;tut.lz=pos.z;if(input.spray)c.sprayed+=dt;c.aimed=Math.max(c.aimed,Math.abs(aimP-tut.a0));
-  const st=TUT[tut.i];if(st.done(c)&&c.t>(st.min||1.5)){tut.i++;if(tut.i>=TUT.length){tut=null;$('coach').hidden=true;try{localStorage.setItem('stinkTut','1')}catch(e){}return}tut.c={moved:0,sprayed:0,aimed:0,t:0};tut.a0=aimP;showCoach();sfx.refill()}}
+  const st=TUT[tut.i];if((st.done(c)&&c.t>(st.min||1.5))||c.t>7||tut.skip){tut.skip=false;tut.i++;if(tut.i>=TUT.length){tut=null;$('coach').hidden=true;try{localStorage.setItem('stinkTut','1')}catch(e){}return}tut.c={moved:0,sprayed:0,aimed:0,t:0};tut.a0=aimP;showCoach();sfx.refill()}}
+$('coach').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(tut)tut.skip=true});
 $('howTitle').addEventListener('click',e=>{e.stopPropagation();forceTut=true;startGame()});
 let forceTut=false;
 /* ---------- coupon + share ---------- */
