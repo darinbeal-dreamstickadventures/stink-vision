@@ -1,4 +1,4 @@
-// Stink Vision leaderboard
+// Master Odor Removal Game leaderboard
 // GET  /api/scores  -> top 10 scores
 // POST /api/scores  {name, score, night} -> saves the score, returns the new top 10
 import { getStore } from "@netlify/blobs";
@@ -6,7 +6,7 @@ import { cleanName, isBadName } from "./lib/names.mjs";
 
 const KEEP = 50;          // scores stored
 const SHOW = 10;          // scores returned
-const COOLDOWN_MS = 15000; // one post per IP every 15 seconds
+const COOLDOWN_MS = 8000; // one post per player name per network every 8 seconds
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -40,15 +40,24 @@ export default async (req, context) => {
   // simple rate limit per IP
   const ip = (context && context.ip) || req.headers.get("x-nf-client-connection-ip") || "unknown";
   const limits = getStore("ratelimit");
-  const last = Number(await limits.get(ip)) || 0;
+  const rlKey = ip + "|" + name;
+  const last = Number(await limits.get(rlKey)) || 0;
   if (Date.now() - last < COOLDOWN_MS) return json({ error: "Slow down, partner" }, 429);
-  await limits.set(ip, String(Date.now()));
+  await limits.set(rlKey, String(Date.now()));
 
   const entry = { name, score, night: wave, t: Date.now() };
-  list.push(entry);
-  list.sort((a, b) => b.score - a.score || a.t - b.t);
-  list = list.slice(0, KEEP);
-  await store.setJSON("top", list);
+  // save safely even if several players post at the same moment: retry if someone else wrote first
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const cur = await store.getWithMetadata("top", { type: "json" });
+    list = (cur && cur.data) || [];
+    list.push(entry);
+    list.sort((a, b) => b.score - a.score || a.t - b.t);
+    list = list.slice(0, KEEP);
+    const opts = cur && cur.etag ? { onlyIfMatch: cur.etag } : { onlyIfNew: true };
+    const res = await store.setJSON("top", list, opts);
+    if (!res || res.modified !== false) break;
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+  }
 
   const rank = list.findIndex((e) => e.t === entry.t && e.name === name && e.score === score) + 1;
   return json({ list: list.slice(0, SHOW), entry, rank: rank || null });

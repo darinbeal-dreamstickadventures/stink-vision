@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Stink Vision</title>
+<title>Master Odor Removal Game</title>
 <meta name="description" content="Grab the backpack sprayer and blast the stink blobs before they overwhelm you. A Master Odor Removal game.">
-<meta property="og:title" content="Stink Vision: a Master Odor Removal game">
+<meta property="og:title" content="The Master Odor Removal Game">
 <meta property="og:description" content="Can you clean the whole house before the stink wins? Play free in your browser.">
 <meta property="og:image" content="https://game.masterodorremovalutah.com/preview.png">
 <meta property="og:image:width" content="1200">
@@ -130,7 +130,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <body>
 <div id="updNote" hidden>New version ready · it loads when you start your next game</div>
 <div id="wrap"><div id="frame">
-  <canvas id="c" aria-label="Stink Vision game"></canvas>
+  <canvas id="c" aria-label="Master Odor Removal Game"></canvas>
   <div id="vig"></div>
   <div id="hud" hidden><span id="score">0</span><span id="where"></span><span class="bar">Fresh <i><b id="freshB"></b></i></span><span class="bar" id="tank">Tank <i><b id="tankB"></b></i></span><span class="bar" id="meterW">Master <i><b id="meterB"></b></i></span><span id="nadeHud"></span></div>
   <canvas id="mini" width="300" height="220" hidden></canvas>
@@ -738,7 +738,7 @@ let forceTut=false;
 $('em').addEventListener('blur',()=>setTimeout(resetZoom,100));
 let myCode=null;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function setSms(code){const body='Hi! I earned 10% off in Stink Vision. My code is '+code+". I'd like to book an odor treatment.";
+function setSms(code){const body='Hi! I earned 10% off in the Master Odor Removal Game. My code is '+code+". I'd like to book an odor treatment.";
   $('smsBtn').href='sms:+18019003607'+(isIOS?'&':'?')+'body='+encodeURIComponent(body);
   const touch=document.body.classList.contains('touch');$('smsBtn').hidden=!touch;
   $('cNote').textContent=touch?'Tap to text your code to (801) 900-3607 and book. Or just screenshot this screen.':'Text this code to (801) 900-3607 to book, or call us. Expires in 90 days.'}
@@ -754,8 +754,8 @@ $('cf').addEventListener('submit',async e=>{e.preventDefault();const email=$('em
     const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not send');
     $('cfMsg').style.color='#9ef08a';$('cfMsg').textContent=d.emailed?'Sent! Check your inbox for '+d.code+'.':'Saved! Email isn\'t available right now, so screenshot your code.';try{$('em').blur()}catch(_){}
   }catch(err){$('cfMsg').style.color='';$('cfMsg').textContent=(err&&err.message&&err.message!=='Failed to fetch'?err.message:"Couldn't reach the server")+'. Try again.'}});
-$('shareBtn').addEventListener('click',async()=>{const url='https://game.masterodorremovalutah.com/',text='I scored '+score.toLocaleString()+' in Stink Vision by Master Odor Removal. Can you beat me?';
-  try{if(navigator.share){await navigator.share({title:'Stink Vision',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+$('shareBtn').addEventListener('click',async()=>{const url='https://game.masterodorremovalutah.com/',text='I scored '+score.toLocaleString()+' in the Master Odor Removal Game. Can you beat me?';
+  try{if(navigator.share){await navigator.share({title:'Master Odor Removal Game',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);$('shareBtn').textContent='Link copied!'}catch(e){$('shareBtn').textContent='Copy failed'}setTimeout(()=>$('shareBtn').textContent='Share my score',2500)});
 function update(dt){
   if(paused)return;

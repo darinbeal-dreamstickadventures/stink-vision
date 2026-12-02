@@ -1,4 +1,4 @@
-// Stink Vision reward: gives players who score high enough a 10% off code (shown on screen, claimed by text),
+// Master Odor Removal Game reward: gives players who score high enough a 10% off code (shown on screen, claimed by text),
 // optionally emails it, and saves every code to a private list (see leads.mjs) so codes can be verified.
 //
 // Needs these environment variables in Netlify (Project configuration > Environment variables):
@@ -38,7 +38,7 @@ export default async (req, context) => {
   const ip = (context && context.ip) || "unknown";
   const limits = getStore("coupon-limits");
   const hits = JSON.parse((await limits.get(ip)) || "[]").filter((t) => Date.now() - t < 3600e3);
-  if (hits.length >= 8) return json({ error: "Too many tries. Try again later." }, 429);
+  if (hits.length >= 40) return json({ error: "Too many tries. Try again later." }, 429);
   hits.push(Date.now());
   await limits.set(ip, JSON.stringify(hits));
 
@@ -64,16 +64,16 @@ export default async (req, context) => {
       from: `"Master Odor Removal" <${user}>`,
       to: email,
       subject: `Your 10% off code from Master Odor Removal: ${lead.code}`,
-      text: `Thanks for playing Stink Vision${name ? ", " + name : ""}!\n\nYou scored ${score.toLocaleString()} and earned 10% off your next odor removal service.\n\nYour code: ${lead.code}\nExpires: ${lead.expires}\n\nTo book, call or text ${PHONE} and mention your code.\n\nMaster Odor Removal - We Do MOR!\nPlay again: ${SITE}`,
+      text: `Thanks for playing the Master Odor Removal Game${name ? ", " + name : ""}!\n\nYou scored ${score.toLocaleString()} and earned 10% off your next odor removal service.\n\nYour code: ${lead.code}\nExpires: ${lead.expires}\n\nTo book, call or text ${PHONE} and mention your code.\n\nMaster Odor Removal - We Do MOR!\nPlay again: ${SITE}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b1b2f">
         <p style="text-align:center"><img src="${SITE}/logo.png" alt="Master Odor Removal" width="260" style="max-width:100%"></p>
         <h2 style="color:#2a2ba0;text-align:center;margin:8px 0">You earned 10% off!</h2>
-        <p>Thanks for playing <b>Stink Vision</b>${name ? ", " + esc(name) : ""}. You scored <b>${score.toLocaleString()}</b> and earned 10% off your next odor removal service.</p>
+        <p>Thanks for playing the <b>Master Odor Removal Game</b>${name ? ", " + esc(name) : ""}. You scored <b>${score.toLocaleString()}</b> and earned 10% off your next odor removal service.</p>
         <p style="text-align:center;font-size:28px;font-weight:bold;letter-spacing:3px;background:#eef8dc;border:2px dashed #7cc520;padding:14px;border-radius:10px">${esc(lead.code)}</p>
         <p style="text-align:center;color:#555">Expires ${lead.expires}</p>
         <p style="text-align:center"><a href="tel:+18019003607" style="background:#2a2ba0;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Call or text ${PHONE}</a></p>
         <p style="text-align:center;color:#555">Mention your code when you book.</p>
-        <p style="text-align:center;margin-top:24px"><a href="${SITE}">Play Stink Vision again</a></p></div>`,
+        <p style="text-align:center;margin-top:24px"><a href="${SITE}">Play the Master Odor Removal Game again</a></p></div>`,
     });
     return json({ code: lead.code, expires: lead.expires, emailed: true });
   } catch (e) {

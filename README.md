@@ -1,4 +1,4 @@
-# Stink Vision
+# The Master Odor Removal Game
 
 A 3D browser game by Master Odor Removal: walk a dark house, spray the stink blobs, and turn the lights back on.
 
